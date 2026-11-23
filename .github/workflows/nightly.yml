@@ -1,0 +1,60 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: python3 -m unittest discover -s tests
+
+      - name: Check the lists
+        run: python3 check.py
+
+      # Runs after a failed check too: the commit is the record that the run happened.
+      - name: Commit the state
+        if: ${{ !cancelled() && hashFiles('reports/summary.txt') != '' }}
+        shell: bash
+        run: |
+          git add state.json checks.jsonl
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "$(cat reports/summary.txt)"
+          git push origin HEAD:main
+
+      # One standing issue carries every change as a comment. The first change
+      # creates it.
+      - name: Report changes
+        if: ${{ !cancelled() && hashFiles('reports/*.md') != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label list-change --state open \
+            --json number --jq '.[0].number // empty')
+          if [ -z "$issue" ]; then
+            gh label create list-change --repo "$GITHUB_REPOSITORY" --force \
+              --description "An EUDI Wallet list changed"
+            url=$(gh issue create --repo "$GITHUB_REPOSITORY" --label list-change \
+              --assignee nathanschepers \
+              --title "List changes" \
+              --body "The nightly workflow adds a comment to this issue each time a list changes.")
+            issue="${url##*/}"
+          fi
+          for report in reports/*.md; do
+            { echo "## $(head -n 1 "$report")"; tail -n +2 "$report"; } > comment.md
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          done
