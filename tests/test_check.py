@@ -39,7 +39,9 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(outcome.summary, "2026-11-23: PID changed")
 
     def test_published_false_to_true(self) -> None:
-        previous = {"MDL": {"published": "200 false", "address": "200 u", "list": "403"}}
+        previous = {
+            "MDL": {"published": "200 false", "address": "200 u", "list": "403"}
+        }
         observed = {"MDL": {"published": "200 true", "address": "200 u", "list": "403"}}
         outcome = check.compare(previous, observed, "2026-11-23")
         self.assertEqual(
@@ -52,7 +54,11 @@ class CompareTest(unittest.TestCase):
     def test_list_403_to_200(self) -> None:
         previous = {"PID": {"published": "200 true", "address": "200 u", "list": "403"}}
         observed = {
-            "PID": {"published": "200 true", "address": "200 u", "list": f"200 48658 {HASH}"}
+            "PID": {
+                "published": "200 true",
+                "address": "200 u",
+                "list": f"200 48658 {HASH}",
+            }
         }
         outcome = check.compare(previous, observed, "2026-11-23")
         self.assertEqual(
@@ -61,8 +67,12 @@ class CompareTest(unittest.TestCase):
         )
 
     def test_address_changed(self) -> None:
-        previous = {"WRPAC": {"published": "200 false", "address": "200 u1", "list": "403"}}
-        observed = {"WRPAC": {"published": "200 false", "address": "200 u2", "list": "403"}}
+        previous = {
+            "WRPAC": {"published": "200 false", "address": "200 u1", "list": "403"}
+        }
+        observed = {
+            "WRPAC": {"published": "200 false", "address": "200 u2", "list": "403"}
+        }
         outcome = check.compare(previous, observed, "2026-11-23")
         self.assertEqual(
             outcome.reports["WRPAC"],
@@ -70,8 +80,12 @@ class CompareTest(unittest.TestCase):
         )
 
     def test_error_appears(self) -> None:
-        previous = {"WALLET": {"published": "200 false", "address": "200 u", "list": "403"}}
-        observed = {"WALLET": {"published": "timeout", "address": "200 u", "list": "403"}}
+        previous = {
+            "WALLET": {"published": "200 false", "address": "200 u", "list": "403"}
+        }
+        observed = {
+            "WALLET": {"published": "timeout", "address": "200 u", "list": "403"}
+        }
         outcome = check.compare(previous, observed, "2026-11-23")
         self.assertEqual(
             outcome.reports["WALLET"],
@@ -80,8 +94,12 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(outcome.state, observed)
 
     def test_error_clears(self) -> None:
-        previous = {"WALLET": {"published": "HTTP 503", "address": "200 u", "list": "403"}}
-        observed = {"WALLET": {"published": "200 false", "address": "200 u", "list": "403"}}
+        previous = {
+            "WALLET": {"published": "HTTP 503", "address": "200 u", "list": "403"}
+        }
+        observed = {
+            "WALLET": {"published": "200 false", "address": "200 u", "list": "403"}
+        }
         outcome = check.compare(previous, observed, "2026-11-23")
         self.assertEqual(
             outcome.reports["WALLET"],
@@ -112,7 +130,9 @@ class RetryTest(unittest.TestCase):
             calls.append(url)
             raise TimeoutError
 
-        result = check.fetch_with_retry(fetch, "https://example.invalid/x", pauses.append)
+        result = check.fetch_with_retry(
+            fetch, "https://example.invalid/x", pauses.append
+        )
         self.assertEqual(result, "timeout")
         self.assertEqual(calls, ["https://example.invalid/x"] * 3)
         self.assertEqual(len(pauses), 2)
@@ -124,7 +144,9 @@ class RetryTest(unittest.TestCase):
             calls.append(url)
             return check.Response(503, b"")
 
-        result = check.fetch_with_retry(fetch, "https://example.invalid/x", lambda s: None)
+        result = check.fetch_with_retry(
+            fetch, "https://example.invalid/x", lambda s: None
+        )
         self.assertEqual(result, "HTTP 503")
         self.assertEqual(len(calls), 3)
 

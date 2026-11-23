@@ -99,7 +99,9 @@ def observe_list(
 ) -> dict[str, str]:
     """The three recorded values of one list."""
     published = fetch_with_retry(
-        fetch, f"{API}/wallet/lists-of-trusted-entities/checkIfListIsPublished/{list_type}", sleep
+        fetch,
+        f"{API}/wallet/lists-of-trusted-entities/checkIfListIsPublished/{list_type}",
+        sleep,
     )
     if isinstance(published, str):
         published_value = published
@@ -134,7 +136,9 @@ def observe_list(
 
 def observe(fetch: Fetch, sleep: Callable[[float], None] = time.sleep) -> State:
     """The recorded values of every list."""
-    return {name: observe_list(name, code, fetch, sleep) for name, code in LISTS.items()}
+    return {
+        name: observe_list(name, code, fetch, sleep) for name, code in LISTS.items()
+    }
 
 
 def compare(previous: State | None, observed: State, date: str) -> Outcome:
