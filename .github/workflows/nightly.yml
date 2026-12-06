@@ -2,7 +2,7 @@ name: nightly
 
 on:
   schedule:
-    - cron: '41 4 * * *'
+    - cron: '41 4,10,16,22 * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,7 @@ jobs:
         shell: bash
         run: |
           git add state.json checks.jsonl
+          if [ -d archive ]; then git add archive; fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "$(cat reports/summary.txt)"

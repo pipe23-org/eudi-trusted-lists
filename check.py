@@ -1,7 +1,8 @@
 """Usage: python3 check.py
 
 Records the publication state of the EUDI Wallet lists of trusted entities in
-state.json and checks.jsonl, and writes reports/ when a list changed.
+state.json and checks.jsonl, stores each new list file under archive/, and
+writes reports/ when a list changed.
 """
 
 import hashlib
@@ -14,7 +15,8 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
 
 API = "https://eidas.ec.europa.eu/efda/api/v2"
 USER_AGENT = "eudi-trusted-lists-check"
@@ -40,6 +42,12 @@ class Response:
 
 
 Fetch = Callable[[str], Response]
+
+
+@dataclass
+class ListFile:
+    address: str
+    body: bytes
 
 
 @dataclass
@@ -96,8 +104,8 @@ def text(body: bytes) -> str:
 
 def observe_list(
     list_type: str, code: str, fetch: Fetch, sleep: Callable[[float], None] = time.sleep
-) -> dict[str, str]:
-    """The three recorded values of one list."""
+) -> tuple[dict[str, str], ListFile | None]:
+    """The three recorded values of one list, and the list file on a 200."""
     published = fetch_with_retry(
         fetch,
         f"{API}/wallet/lists-of-trusted-entities/checkIfListIsPublished/{list_type}",
@@ -121,6 +129,7 @@ def observe_list(
         except ValueError:
             address_value = f"{hyperlink.status} {text(hyperlink.body)}"
 
+    file = None
     if not address:
         list_value = "not attempted"
     else:
@@ -129,16 +138,46 @@ def observe_list(
             list_value = body
         elif body.status == 200:
             list_value = f"200 {len(body.body)} {hashlib.sha256(body.body).hexdigest()}"
+            file = ListFile(address, body.body)
         else:
             list_value = str(body.status)
-    return {"published": published_value, "address": address_value, "list": list_value}
-
-
-def observe(fetch: Fetch, sleep: Callable[[float], None] = time.sleep) -> State:
-    """The recorded values of every list."""
-    return {
-        name: observe_list(name, code, fetch, sleep) for name, code in LISTS.items()
+    values = {
+        "published": published_value,
+        "address": address_value,
+        "list": list_value,
     }
+    return values, file
+
+
+def observe(
+    fetch: Fetch, sleep: Callable[[float], None] = time.sleep
+) -> tuple[State, dict[str, ListFile]]:
+    """The recorded values of every list, and the list file of each list that gave one."""
+    state: State = {}
+    files: dict[str, ListFile] = {}
+    for name, code in LISTS.items():
+        state[name], file = observe_list(name, code, fetch, sleep)
+        if file is not None:
+            files[name] = file
+    return state, files
+
+
+def new_files(
+    previous: State | None, observed: State, files: dict[str, ListFile]
+) -> dict[str, ListFile]:
+    """The list files whose recorded `list` value differs from the previous run's."""
+    previous = previous or {}
+    return {
+        name: file
+        for name, file in files.items()
+        if previous.get(name, {}).get("list") != observed[name]["list"]
+    }
+
+
+def archive_path(name: str, address: str, time: str) -> str:
+    """Path of one stored list file, relative to the repository root."""
+    filename = PurePosixPath(urlsplit(address).path).name or "list"
+    return f"archive/{name}/{time}-{filename}"
 
 
 def compare(previous: State | None, observed: State, date: str) -> Outcome:
@@ -170,8 +209,13 @@ def main() -> int:
     state_path = root / "state.json"
     previous = json.loads(state_path.read_text()) if state_path.exists() else None
     now = datetime.now(UTC)
-    observed = observe(fetch_url)
+    observed, files = observe(fetch_url)
     outcome = compare(previous, observed, now.strftime("%Y-%m-%d"))
+
+    for name, file in new_files(previous, observed, files).items():
+        path = root / archive_path(name, file.address, now.strftime("%Y-%m-%dT%H%M%SZ"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(file.body)
 
     state_path.write_text(json.dumps(outcome.state, indent=2, sort_keys=True) + "\n")
     line = {

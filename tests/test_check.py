@@ -151,5 +151,104 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(len(calls), 3)
 
 
+class ObserveTest(unittest.TestCase):
+    def test_list_file_is_returned_on_200(self) -> None:
+        def fetch(url: str) -> check.Response:
+            if url.endswith("/checkIfListIsPublished/PID"):
+                return check.Response(200, b"true")
+            if url.endswith("/hyperlink/CODE"):
+                return check.Response(200, b'{"url": "https://trust.example/pid.json"}')
+            return check.Response(200, b"{}")
+
+        values, file = check.observe_list("PID", "CODE", fetch, lambda s: None)
+        self.assertEqual(
+            values["list"],
+            "200 2 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        )
+        self.assertEqual(file, check.ListFile("https://trust.example/pid.json", b"{}"))
+
+    def test_no_list_file_on_403(self) -> None:
+        def fetch(url: str) -> check.Response:
+            if url.endswith("/checkIfListIsPublished/PID"):
+                return check.Response(200, b"false")
+            if url.endswith("/hyperlink/CODE"):
+                return check.Response(200, b'{"url": "https://trust.example/pid.json"}')
+            return check.Response(403, b"Forbidden")
+
+        values, file = check.observe_list("PID", "CODE", fetch, lambda s: None)
+        self.assertEqual(values["list"], "403")
+        self.assertIsNone(file)
+
+
+class ArchiveTest(unittest.TestCase):
+    def test_first_200_is_new(self) -> None:
+        previous = {"PID": {"published": "200 true", "address": "200 u", "list": "403"}}
+        observed = {
+            "PID": {
+                "published": "200 true",
+                "address": "200 u",
+                "list": f"200 2 {HASH}",
+            }
+        }
+        files = {"PID": check.ListFile("https://trust.example/pid.json", b"{}")}
+        self.assertEqual(check.new_files(previous, observed, files), files)
+
+    def test_same_hash_is_not_new(self) -> None:
+        state = {
+            "PID": {
+                "published": "200 true",
+                "address": "200 u",
+                "list": f"200 2 {HASH}",
+            }
+        }
+        files = {"PID": check.ListFile("https://trust.example/pid.json", b"{}")}
+        self.assertEqual(check.new_files(state, state, files), {})
+
+    def test_other_hash_is_new(self) -> None:
+        previous = {
+            "PID": {
+                "published": "200 true",
+                "address": "200 u",
+                "list": f"200 2 {HASH}",
+            }
+        }
+        observed = {
+            "PID": {
+                "published": "200 true",
+                "address": "200 u",
+                "list": "200 3 " + "b" * 64,
+            }
+        }
+        files = {"PID": check.ListFile("https://trust.example/pid.json", b"{ }")}
+        self.assertEqual(check.new_files(previous, observed, files), files)
+
+    def test_no_previous_state_is_new(self) -> None:
+        observed = {
+            "PID": {
+                "published": "200 true",
+                "address": "200 u",
+                "list": f"200 2 {HASH}",
+            }
+        }
+        files = {"PID": check.ListFile("https://trust.example/pid.json", b"{}")}
+        self.assertEqual(check.new_files(None, observed, files), files)
+
+    def test_path_has_list_name_time_and_file_name(self) -> None:
+        self.assertEqual(
+            check.archive_path(
+                "PID",
+                "https://trust.example/lists/eudiw/pid-providers.json",
+                "2026-12-06T135653Z",
+            ),
+            "archive/PID/2026-12-06T135653Z-pid-providers.json",
+        )
+
+    def test_path_for_an_address_without_a_file_name(self) -> None:
+        self.assertEqual(
+            check.archive_path("PID", "https://trust.example/", "2026-12-06T135653Z"),
+            "archive/PID/2026-12-06T135653Z-list",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
