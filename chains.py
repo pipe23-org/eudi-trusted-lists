@@ -1,14 +1,14 @@
-"""Usage: python3 chains.py
+"""Usage: python3 chains.py production|acceptance
 
-Writes chains.json from the newest stored file of each production list and the
-EU list of trusted lists: for every certificate that signed one of those
-lists, every certificate they name in the pointer to their own address and
-every certificate of a service of one of their entries, the type and the
-period of the certificate, its certificate policies, where it is listed, the
-issuer certificate, the signature under it, the services of the issuer's
-national trusted list that name it, and the answer of its OCSP responder. It
-also records where each file read in the run came from and the pivot versions
-of the EU list of trusted lists. Needs the openssl command.
+Writes <environment>/chains.json from the newest stored file of each list of
+one environment and the EU list of trusted lists: for every certificate that
+signed one of those lists, every certificate they name in the pointer to their
+own address and every certificate of a service of one of their entries, the
+type and the period of the certificate, its certificate policies, where it is
+listed, the issuer certificate, the signature under it, the services of the
+issuer's national trusted list that name it, and the answer of its OCSP
+responder. It also records where each file read in the run came from and the
+pivot versions of the EU list of trusted lists. Needs the openssl command.
 """
 
 import base64
@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 
 import check
 
+USAGE = "Usage: python3 chains.py production|acceptance"
 FORMAT = 1
 LOTL = "LOTL"
 LOTL_ADDRESS = "https://ec.europa.eu/tools/lotl/eu-lotl.xml"
@@ -587,6 +588,7 @@ def certificate_record(
         certificate.listed
         and not (certificate.signed or certificate.may_sign)
         and kind == "organisation"
+        and decided == "policy"
         and subject_type(details.subject) == "organisation"
     ):
         record["subject"] = details.subject
@@ -679,13 +681,13 @@ def newest_stored(directory: Path) -> Path | None:
     return max(stored, key=lambda path: path.name) if stored else None
 
 
-def stored_lists(root: Path, state: check.State) -> dict[str, dict[str, object]]:
-    """Where the newest stored file of each production list came from, by list name."""
+def stored_lists(
+    root: Path, environment: str, state: check.State
+) -> dict[str, dict[str, object]]:
+    """Where the newest stored file of each list of one environment came from, by list name."""
     found: dict[str, dict[str, object]] = {}
-    for name, (api, _, _) in check.LISTS.items():
-        if api != check.API:
-            continue
-        path = newest_stored(root / "archive" / name)
+    for name in check.LISTS:
+        path = newest_stored(root / environment / "archive" / name)
         if path is None:
             continue
         body = path.read_bytes()
@@ -700,14 +702,12 @@ def stored_lists(root: Path, state: check.State) -> dict[str, dict[str, object]]
 
 
 def stored_certificates(
-    root: Path, state: check.State, european: ET.Element | str
+    root: Path, environment: str, state: check.State, european: ET.Element | str
 ) -> dict[str, Certificate]:
-    """Every certificate of the newest stored file of each production list and of the EU list of trusted lists, by SHA-256."""
+    """Every certificate of the newest stored file of each list of one environment and of the EU list of trusted lists, by SHA-256."""
     found: dict[str, Certificate] = {}
-    for name, (api, _, _) in check.LISTS.items():
-        if api != check.API:
-            continue
-        path = newest_stored(root / "archive" / name)
+    for name in check.LISTS:
+        path = newest_stored(root / environment / "archive" / name)
         if path is None:
             continue
         body = path.read_bytes()
@@ -737,16 +737,21 @@ def stored_certificates(
     return found
 
 
-def main() -> int:
+def main(arguments: list[str]) -> int:
+    environment = check.chosen(arguments)
+    if not environment:
+        print(USAGE, file=sys.stderr)
+        return 2
     root = Path(__file__).parent
-    state: check.State = json.loads((root / "state.json").read_text())
+    directory = root / environment
+    state: check.State = json.loads((directory / "state.json").read_text())
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     european, source = european_list(check.fetch_url)
     lists = Lists(european)
     certificates = {
         key: certificate_record(certificate, check.fetch_url, run_openssl, lists)
         for key, certificate in sorted(
-            stored_certificates(root, state, european).items()
+            stored_certificates(root, environment, state, european).items()
         )
     }
     trusted_lists: dict[str, object] = {}
@@ -763,16 +768,16 @@ def main() -> int:
         "format": FORMAT,
         "recorded": now,
         "sources": {
-            "lists": stored_lists(root, state),
+            "lists": stored_lists(root, environment, state),
             "trusted_lists": trusted_lists,
         },
         "certificates": certificates,
     }
-    path = root / "chains.json"
+    path = directory / "chains.json"
     path.write_text(json.dumps(recorded, indent=2, ensure_ascii=False) + "\n")
     print(path)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

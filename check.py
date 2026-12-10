@@ -1,8 +1,9 @@
-"""Usage: python3 check.py
+"""Usage: python3 check.py production|acceptance
 
-Records the publication state of the EUDI Wallet lists of trusted entities in
-state.json and checks.jsonl, stores each new list file under archive/, and
-writes reports/ when a list changed.
+Records the publication state of one environment's EUDI Wallet lists of
+trusted entities in <environment>/state.json and <environment>/checks.jsonl,
+stores each new list file under <environment>/archive/, and writes
+reports/<environment>/ when a list changed.
 """
 
 import base64
@@ -19,25 +20,22 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
-API = "https://eidas.ec.europa.eu/efda/api/v2"
-ACCEPTANCE_API = "https://acceptance.eidas.ec.europa.eu/efda/api/v2"
+USAGE = "Usage: python3 check.py production|acceptance"
 USER_AGENT = "eudi-trusted-lists-check"
+ENVIRONMENTS = {
+    "production": "https://eidas.ec.europa.eu/efda/api/v2",
+    "acceptance": "https://acceptance.eidas.ec.europa.eu/efda/api/v2",
+}
 LISTS = {
-    "WALLET": (API, "WALLET", "WALLET_WALLET_PROVIDERS_LIST_URL"),
-    "PID": (API, "PID", "WALLET_PID_PROVIDERS_LIST_URL"),
-    "WRPAC": (API, "WRPAC", "WALLET_WRPAC_PROVIDERS_LIST_URL"),
-    "WRPRC": (API, "WRPRC", "WALLET_WRPRC_PROVIDERS_LIST_URL"),
-    "PUB_EAA": (API, "PUB_EAA", "WALLET_PUB_EAA_PROVIDERS_LIST_URL"),
-    "MDL": (API, "MDL", "WALLET_MDL_PROVIDERS_LIST_URL"),
+    "WALLET": ("WALLET", "WALLET_WALLET_PROVIDERS_LIST_URL"),
+    "PID": ("PID", "WALLET_PID_PROVIDERS_LIST_URL"),
+    "WRPAC": ("WRPAC", "WALLET_WRPAC_PROVIDERS_LIST_URL"),
+    "WRPRC": ("WRPRC", "WALLET_WRPRC_PROVIDERS_LIST_URL"),
+    "PUB_EAA": ("PUB_EAA", "WALLET_PUB_EAA_PROVIDERS_LIST_URL"),
+    "MDL": ("MDL", "WALLET_MDL_PROVIDERS_LIST_URL"),
     "REGISTRARS_REGISTERS": (
-        API,
         "REGISTRARS_REGISTERS",
         "WALLET_REGISTRARS_REGISTERS_LIST_URL",
-    ),
-    "ACCEPTANCE_WRPRC": (
-        ACCEPTANCE_API,
-        "WRPRC",
-        "WALLET_WRPRC_PROVIDERS_LIST_URL",
     ),
 }
 ATTEMPTS = 3
@@ -88,6 +86,11 @@ class Outcome:
     state: State
     reports: dict[str, str]
     summary: str
+
+
+def chosen(arguments: list[str]) -> str:
+    """The environment the arguments name, empty when they name none."""
+    return arguments[0] if arguments and arguments[0] in ENVIRONMENTS else ""
 
 
 def fetch_url(url: str) -> Response:
@@ -400,12 +403,12 @@ def observe_list(
 
 
 def observe(
-    fetch: Fetch, sleep: Callable[[float], None] = time.sleep
+    api: str, fetch: Fetch, sleep: Callable[[float], None] = time.sleep
 ) -> tuple[State, dict[str, ListFile]]:
-    """The recorded values of every list, and the list file of each list that gave one."""
+    """The recorded values of every list at one API base, and the list file of each list that gave one."""
     state: State = {}
     files: dict[str, ListFile] = {}
-    for name, (api, list_type, code) in LISTS.items():
+    for name, (list_type, code) in LISTS.items():
         state[name], file = observe_list(api, list_type, code, fetch, sleep)
         if file is not None:
             files[name] = file
@@ -424,10 +427,10 @@ def new_files(
     }
 
 
-def archive_path(name: str, address: str, time: str) -> str:
+def archive_path(environment: str, name: str, address: str, time: str) -> str:
     """Path of one stored list file, relative to the repository root."""
     filename = PurePosixPath(urlsplit(address).path).name or "list"
-    return f"archive/{name}/{time}-{filename}"
+    return f"{environment}/archive/{name}/{time}-{filename}"
 
 
 def compare(
@@ -461,23 +464,30 @@ def compare(
     return Outcome(observed, reports, summary)
 
 
-def main() -> int:
+def main(arguments: list[str]) -> int:
+    environment = chosen(arguments)
+    if not environment:
+        print(USAGE, file=sys.stderr)
+        return 2
     root = Path(__file__).parent
-    state_path = root / "state.json"
+    directory = root / environment
+    state_path = directory / "state.json"
     previous = json.loads(state_path.read_text()) if state_path.exists() else None
     now = datetime.now(UTC)
-    observed, files = observe(fetch_url)
+    observed, files = observe(ENVIRONMENTS[environment], fetch_url)
     new = new_files(previous, observed, files)
     contents = {
         name: contents_lines(
-            file.body, previous_body(root / "archive" / name), file.address
+            file.body, previous_body(directory / "archive" / name), file.address
         )
         for name, file in new.items()
     }
     outcome = compare(previous, observed, now.strftime("%Y-%m-%d"), contents)
 
     for name, file in new.items():
-        path = root / archive_path(name, file.address, now.strftime("%Y-%m-%dT%H%M%SZ"))
+        path = root / archive_path(
+            environment, name, file.address, now.strftime("%Y-%m-%dT%H%M%SZ")
+        )
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(file.body)
         path.with_name(path.name + ".headers").write_text(headers_text(file.headers))
@@ -488,11 +498,11 @@ def main() -> int:
         "changed": bool(outcome.reports),
         "lists": outcome.state,
     }
-    with (root / "checks.jsonl").open("a") as log:
+    with (directory / "checks.jsonl").open("a") as log:
         log.write(json.dumps(line, sort_keys=True) + "\n")
 
-    reports = root / "reports"
-    reports.mkdir(exist_ok=True)
+    reports = root / "reports" / environment
+    reports.mkdir(parents=True, exist_ok=True)
     for old in reports.glob("*.md"):
         old.unlink()
     for name, body in outcome.reports.items():
@@ -503,4 +513,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -1,7 +1,31 @@
+import contextlib
+import io
+import json
+import tempfile
 import unittest
+from datetime import UTC, datetime
+from pathlib import Path
 
 import page
 
+PRODUCTION = page.PAGES["production"]
+ACCEPTANCE = page.PAGES["acceptance"]
+TEMPLATE = Path(__file__).resolve().parents[1] / "page" / "template.html"
+BUILT = datetime(2026, 12, 10, 9, 14, 31, tzinfo=UTC)
+BASEMAP: dict[str, object] = {
+    "width": 1000,
+    "height": 1033,
+    "eu27": ["PT"],
+    "countries": {"PT": {"name": "Portugal", "d": "M0 0h1v1z"}},
+}
+LIST_ADDRESSES = {
+    "production": "https://trust.example/lists/eudiw/wrprc-providers.json",
+    "acceptance": "https://acceptance.trust.example/lists/eudiw/wrprc-providers.json",
+}
+CHECK_TIMES = {
+    "production": "2026-12-10T01:07:22Z",
+    "acceptance": "2026-12-10T03:26:26Z",
+}
 FINGERPRINT = "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1"
 OTHER_FINGERPRINT = "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474"
 ISSUER_FINGERPRINT = "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5"
@@ -99,6 +123,36 @@ WITHOUT_ADDRESSES: dict[str, object] = {
         }
     ],
 }
+
+
+def rendered(environment: str) -> str:
+    """The page built for one environment of a repository that holds both."""
+    with tempfile.TemporaryDirectory() as name:
+        root = Path(name)
+        (root / "page").mkdir()
+        (root / "page" / "template.html").write_text(
+            TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        (root / "page" / "basemap.json").write_text(json.dumps(BASEMAP))
+        for each, address in LIST_ADDRESSES.items():
+            (root / each).mkdir()
+            (root / each / "state.json").write_text(
+                json.dumps(
+                    {
+                        "WRPRC": {
+                            "published": "200 true",
+                            "address": f"200 {address}",
+                            "list": "403",
+                        }
+                    }
+                )
+            )
+            (root / each / "checks.jsonl").write_text(
+                json.dumps({"time": CHECK_TIMES[each], "changed": False, "lists": {}})
+                + "\n"
+            )
+        page.build(root, environment, root / "site", BUILT)
+        return (root / "site" / "index.html").read_text(encoding="utf-8")
 
 
 def listed(entries: list[dict[str, object]]) -> page.Listed:
@@ -315,18 +369,43 @@ class CertificateDrillTest(unittest.TestCase):
 
 class ReferencesTest(unittest.TestCase):
     def test_each_text_is_listed_once(self) -> None:
-        rendered = page.references()
-        self.assertEqual(rendered.count("<li"), len(set(page.CITED.values())))
+        references = page.references(PRODUCTION)
+        self.assertEqual(references.count("<li"), 4)
         self.assertIn(
-            '<li id="cite-1"><a href="https://eur-lex.europa.eu/eli/', rendered
+            '<li id="cite-1"><a href="https://eur-lex.europa.eu/eli/', references
         )
 
     def test_two_lists_under_one_text_share_its_number(self) -> None:
-        self.assertEqual(page.citation_number("WALLET"), page.citation_number("PID"))
+        self.assertEqual(
+            page.citation_number("WALLET", PRODUCTION),
+            page.citation_number("PID", PRODUCTION),
+        )
 
     def test_every_list_cites_a_text(self) -> None:
         for name in page.LABELS:
-            self.assertIsNotNone(page.citation_number(name))
+            self.assertIsNotNone(page.citation_number(name, PRODUCTION))
+
+    def test_the_fourth_text_is_the_dashboard_page_of_each_environment(self) -> None:
+        self.assertEqual(
+            page.citations(PRODUCTION)[3],
+            (
+                "European Commission, eIDAS Dashboard, Mobile driving license Providers",
+                (
+                    "https://eidas.ec.europa.eu/efda/wallet"
+                    "/lists-of-trusted-entities/mdl-providers"
+                ),
+            ),
+        )
+        self.assertEqual(
+            page.citations(ACCEPTANCE)[3],
+            (
+                "European Commission, eIDAS Dashboard, Mobile driving license Providers",
+                (
+                    "https://acceptance.eidas.ec.europa.eu/efda/wallet"
+                    "/lists-of-trusted-entities/mdl-providers"
+                ),
+            ),
+        )
 
 
 class AllTabTest(unittest.TestCase):
@@ -347,6 +426,145 @@ class AllTabTest(unittest.TestCase):
         self.assertIn(
             '<td class="col-list">PID providers</td>',
             page.entries_table([listed([ENTRY])], NAMES, CHAINS),
+        )
+
+
+class AcceptancePageTest(unittest.TestCase):
+    def test_the_title_and_the_heading_name_the_test_lists(self) -> None:
+        text = rendered("acceptance")
+        self.assertIn(
+            "<title>EUDI Wallet: trusted entities by country (test lists)</title>", text
+        )
+        self.assertIn(
+            "<h1>EUDI Wallet: trusted entities by country (test lists)</h1>", text
+        )
+
+    def test_the_note_begins_with_the_sentence_about_the_test_lists(self) -> None:
+        self.assertIn(
+            "<strong>Note.</strong> This page shows the Commission's test lists."
+            " This site is independent of the European Commission,",
+            rendered("acceptance"),
+        )
+
+    def test_the_change_issue_is_the_one_labelled_for_the_test_lists(self) -> None:
+        self.assertIn(
+            '<a href="https://github.com/pipe23-org/eudi-trusted-lists'
+            '/issues?q=label%3Alist-change-acceptance">this GitHub issue</a>',
+            rendered("acceptance"),
+        )
+
+    def test_the_chains_link_is_the_file_of_the_acceptance_directory(self) -> None:
+        self.assertIn(
+            '<a href="https://github.com/pipe23-org/eudi-trusted-lists'
+            '/blob/main/acceptance/chains.json">chains.json</a>',
+            rendered("acceptance"),
+        )
+
+    def test_the_dashboard_addresses_are_on_the_acceptance_host(self) -> None:
+        text = rendered("acceptance")
+        self.assertIn(
+            '<a href="https://acceptance.eidas.ec.europa.eu/efda/wallet">'
+            "eIDAS Dashboard</a>",
+            text,
+        )
+        self.assertIn(
+            '<a href="https://acceptance.eidas.ec.europa.eu/efda/wallet'
+            '/lists-of-trusted-entities/mdl-providers">',
+            text,
+        )
+
+
+class ProductionPageTest(unittest.TestCase):
+    def test_the_title_and_the_heading_name_the_lists(self) -> None:
+        text = rendered("production")
+        self.assertIn("<title>EUDI Wallet: trusted entities by country</title>", text)
+        self.assertIn("<h1>EUDI Wallet: trusted entities by country</h1>", text)
+        self.assertNotIn("(test lists)", text)
+
+    def test_the_note_begins_with_the_sentence_about_this_site(self) -> None:
+        text = rendered("production")
+        self.assertIn(
+            "<strong>Note.</strong> This site is independent of the"
+            " European Commission,",
+            text,
+        )
+        self.assertNotIn("This page shows the Commission's test lists.", text)
+
+    def test_the_change_issue_is_the_one_labelled_for_the_lists(self) -> None:
+        text = rendered("production")
+        self.assertIn(
+            '<a href="https://github.com/pipe23-org/eudi-trusted-lists/issues/1">'
+            "this GitHub issue</a>",
+            text,
+        )
+        self.assertNotIn("list-change-acceptance", text)
+
+    def test_the_chains_link_is_the_file_of_the_production_directory(self) -> None:
+        text = rendered("production")
+        self.assertIn(
+            '<a href="https://github.com/pipe23-org/eudi-trusted-lists'
+            '/blob/main/production/chains.json">chains.json</a>',
+            text,
+        )
+        self.assertNotIn("acceptance/chains.json", text)
+
+    def test_the_dashboard_addresses_are_on_the_production_host(self) -> None:
+        text = rendered("production")
+        self.assertIn(
+            '<a href="https://eidas.ec.europa.eu/efda/wallet">eIDAS Dashboard</a>', text
+        )
+        self.assertIn(
+            '<a href="https://eidas.ec.europa.eu/efda/wallet'
+            '/lists-of-trusted-entities/mdl-providers">',
+            text,
+        )
+        self.assertNotIn("acceptance.eidas.ec.europa.eu", text)
+
+
+class EnvironmentDirectoryTest(unittest.TestCase):
+    def test_the_acceptance_page_names_the_acceptance_addresses(self) -> None:
+        text = rendered("acceptance")
+        self.assertIn(LIST_ADDRESSES["acceptance"], text)
+        self.assertNotIn(LIST_ADDRESSES["production"], text)
+
+    def test_the_production_page_names_the_production_addresses(self) -> None:
+        text = rendered("production")
+        self.assertIn(LIST_ADDRESSES["production"], text)
+        self.assertNotIn(LIST_ADDRESSES["acceptance"], text)
+
+    def test_the_last_check_is_the_one_the_environment_recorded(self) -> None:
+        self.assertIn("Last checked: 2026-12-10 03:26 UTC", rendered("acceptance"))
+
+    def test_a_page_built_before_the_environment_recorded_a_check(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "page").mkdir()
+            (root / "page" / "template.html").write_text(
+                TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            (root / "page" / "basemap.json").write_text(json.dumps(BASEMAP))
+            (root / "acceptance").mkdir()
+            (root / "acceptance" / "state.json").write_text("{}")
+            page.build(root, "acceptance", root / "site", BUILT)
+            text = (root / "site" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Last checked: never", text)
+
+
+class UsageTest(unittest.TestCase):
+    def test_a_missing_environment(self) -> None:
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed):
+            self.assertEqual(page.main([]), 2)
+        self.assertEqual(
+            printed.getvalue(), "Usage: python3 page.py production|acceptance [OUT]\n"
+        )
+
+    def test_an_argument_that_is_not_an_environment(self) -> None:
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed):
+            self.assertEqual(page.main(["staging", "site"]), 2)
+        self.assertEqual(
+            printed.getvalue(), "Usage: python3 page.py production|acceptance [OUT]\n"
         )
 
 

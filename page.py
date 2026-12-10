@@ -1,7 +1,7 @@
-"""Usage: python3 page.py [OUT]
+"""Usage: python3 page.py production|acceptance [OUT]
 
-Writes OUT/index.html (default site/index.html) from state.json, checks.jsonl
-and archive/. Needs the openssl command.
+Writes OUT/index.html (default site/index.html) from one environment's
+state.json, checks.jsonl and archive/. Needs the openssl command.
 """
 
 import base64
@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 import check
 
+USAGE = "Usage: python3 page.py production|acceptance [OUT]"
 ALL = "ALL"
 LABELS = {
     "WALLET": "Wallet Providers",
@@ -45,7 +46,7 @@ RELYING_ACT = (
     "Implementing Regulation (EU) 2025/848, Article 2",
     f"{EUR_LEX}/2025/848/oj#art_2",
 )
-CITED = {
+ACTS = {
     "WALLET": WALLET_ACT,
     "PID": WALLET_ACT,
     "WRPAC": RELYING_ACT,
@@ -55,11 +56,10 @@ CITED = {
         "Implementing Regulation (EU) 2025/1569, Article 6",
         f"{EUR_LEX}/2025/1569/oj#art_6",
     ),
-    "MDL": (
-        "European Commission, eIDAS Dashboard, Mobile driving license Providers",
-        "https://eidas.ec.europa.eu/efda/wallet/lists-of-trusted-entities/mdl-providers",
-    ),
 }
+MDL_TEXT = "European Commission, eIDAS Dashboard, Mobile driving license Providers"
+MDL_PAGE = "/lists-of-trusted-entities/mdl-providers"
+REPOSITORY = "https://github.com/pipe23-org/eudi-trusted-lists"
 MAP_CODES = {"EL": "GR", "UK": "GB"}
 HEADINGS = (
     "Country",
@@ -72,6 +72,33 @@ HEADINGS = (
     "Certificate state",
 )
 LINK_SCHEMES = ("http", "https", "mailto")
+
+
+@dataclass(frozen=True)
+class Page:
+    title: str
+    note: str
+    issue: str
+    chains: str
+    dashboard: str
+
+
+PAGES = {
+    "production": Page(
+        title="EUDI Wallet: trusted entities by country",
+        note="",
+        issue=f"{REPOSITORY}/issues/1",
+        chains=f"{REPOSITORY}/blob/main/production/chains.json",
+        dashboard="https://eidas.ec.europa.eu/efda/wallet",
+    ),
+    "acceptance": Page(
+        title="EUDI Wallet: trusted entities by country (test lists)",
+        note="This page shows the Commission's test lists. ",
+        issue=f"{REPOSITORY}/issues?q=label%3Alist-change-acceptance",
+        chains=f"{REPOSITORY}/blob/main/acceptance/chains.json",
+        dashboard="https://acceptance.eidas.ec.europa.eu/efda/wallet",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -218,7 +245,7 @@ def read_entries(records: list[object], built: str) -> list[dict[str, object]]:
     return entries
 
 
-def read_listed(name: str, root: Path, state: check.State, built: str) -> Listed:
+def read_listed(name: str, directory: Path, state: check.State, built: str) -> Listed:
     """What the state and the newest stored file say about one list."""
     values = state.get(name, {})
     address = values.get("address", "").partition(" ")[2]
@@ -228,7 +255,7 @@ def read_listed(name: str, root: Path, state: check.State, built: str) -> Listed
         address=address,
         status=values.get("list", "not checked").split(" ")[0],
         published=values.get("published", "not checked"),
-        versions=stored(root / "archive" / name),
+        versions=stored(directory / "archive" / name),
         scheme="",
         contents=None,
         entries=[],
@@ -390,22 +417,27 @@ def entries_table(
     )
 
 
-def citations() -> list[tuple[str, str]]:
+def cited(page: Page) -> dict[str, tuple[str, str]]:
+    """The text each list's definition cites and where it is, by list."""
+    return ACTS | {"MDL": (MDL_TEXT, page.dashboard + MDL_PAGE)}
+
+
+def citations(page: Page) -> list[tuple[str, str]]:
     """The texts the definitions cite, once each, in the order of the lists."""
-    return list(dict.fromkeys(CITED.values()))
+    return list(dict.fromkeys(cited(page).values()))
 
 
-def citation_number(name: str) -> int | None:
+def citation_number(name: str, page: Page) -> int | None:
     """The number of the text one list's definition cites, None when it cites none."""
-    text = CITED.get(name)
-    return citations().index(text) + 1 if text else None
+    text = cited(page).get(name)
+    return citations(page).index(text) + 1 if text else None
 
 
-def references() -> str:
+def references(page: Page) -> str:
     """The numbered list of the texts the definitions cite."""
     items = "".join(
         f'<li id="cite-{number}"><a href="{html.escape(address)}">{html.escape(text)}</a></li>'
-        for number, (text, address) in enumerate(citations(), start=1)
+        for number, (text, address) in enumerate(citations(page), start=1)
     )
     return f"<ol>{items}</ol>"
 
@@ -571,14 +603,17 @@ def certificate_drill(
     return f'<table class="facts">{body}</table>'
 
 
-def build(root: Path, out: Path, now: datetime) -> None:
-    """Write the page for the repository at `root` to `out`."""
+def build(root: Path, environment: str, out: Path, now: datetime) -> None:
+    """Write one environment's page of the repository at `root` to `out`."""
     built = now.strftime("%Y-%m-%d")
-    state: check.State = json.loads((root / "state.json").read_text())
-    records = (root / "checks.jsonl").read_text().splitlines()
+    page = PAGES[environment]
+    directory = root / environment
+    state: check.State = json.loads((directory / "state.json").read_text())
+    log = directory / "checks.jsonl"
+    records = log.read_text().splitlines() if log.exists() else []
     checked = str(json.loads(records[-1])["time"]) if records else ""
     basemap = check.mapping(json.loads((root / "page" / "basemap.json").read_text()))
-    chains_path = root / "chains.json"
+    chains_path = directory / "chains.json"
     chains = (
         check.mapping(json.loads(chains_path.read_text()))
         if chains_path.exists()
@@ -588,11 +623,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
         code: str(check.mapping(country)["name"])
         for code, country in check.mapping(basemap["countries"]).items()
     }
-    lists = [
-        read_listed(name, root, state, built)
-        for name in LABELS
-        if check.LISTS[name][0] == check.API
-    ]
+    lists = [read_listed(name, directory, state, built) for name in LABELS]
     data = {
         "names": names,
         "lists": {
@@ -607,7 +638,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
             listed.name: {
                 "label": listed.label,
                 "definition": DEFINITIONS[listed.name],
-                "cite": citation_number(listed.name),
+                "cite": citation_number(listed.name, page),
                 "countries": countries(listed),
             }
             for listed in lists
@@ -615,32 +646,41 @@ def build(root: Path, out: Path, now: datetime) -> None:
     }
     listed_codes = {code for listed in lists for code in countries(listed)}
     replacements = {
+        "{{TITLE}}": page.title,
+        "{{NOTE}}": page.note,
+        "{{ISSUE}}": page.issue,
+        "{{CHAINS}}": page.chains,
+        "{{DASHBOARD}}": page.dashboard,
         "{{DEFS}}": defs(basemap),
         "{{CHECKED}}": checked_text(checked),
         "{{TABS}}": tabs(lists),
         "{{MAP}}": map_svg(basemap, listed_codes),
         "{{ENTRIES}}": entries_table(lists, names, chains),
         "{{ADDRESSES}}": addresses(lists),
-        "{{REFERENCES}}": references(),
+        "{{REFERENCES}}": references(page),
         # "<" is written as an escape so no list text can end or alter the script element.
         "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
             "<", "\\u003c"
         ),
     }
-    page = (root / "page" / "template.html").read_text(encoding="utf-8")
+    text = (root / "page" / "template.html").read_text(encoding="utf-8")
     for placeholder, value in replacements.items():
-        page = page.replace(placeholder, value)
+        text = text.replace(placeholder, value)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(page, encoding="utf-8")
+    (out / "index.html").write_text(text, encoding="utf-8")
 
 
-def main() -> int:
+def main(arguments: list[str]) -> int:
+    environment = check.chosen(arguments)
+    if not environment:
+        print(USAGE, file=sys.stderr)
+        return 2
     root = Path(__file__).parent
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "site"
-    build(root, out, datetime.now(UTC))
+    out = Path(arguments[1]) if len(arguments) > 1 else root / "site"
+    build(root, environment, out, datetime.now(UTC))
     print(out / "index.html")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
