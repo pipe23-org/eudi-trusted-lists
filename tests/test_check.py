@@ -1,4 +1,6 @@
 import base64
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -7,6 +9,8 @@ from pathlib import Path
 import check
 
 HASH = "a" * 64
+PRODUCTION_API = "https://eidas.ec.europa.eu/efda/api/v2"
+ACCEPTANCE_API = "https://acceptance.eidas.ec.europa.eu/efda/api/v2"
 ADDRESS = "https://trust.example/lists/wrprc-providers.json"
 OTHER_ADDRESS = "https://trust.example/lists/pid-providers.json"
 CERTIFICATE_A = "f45ad729da07698c45b72dae8273a9e105585830214e978d6614f56ac93ca1b6"
@@ -252,7 +256,7 @@ class ObserveTest(unittest.TestCase):
             return check.Response(200, b"{}", (("Etag", '"7"'),))
 
         values, file = check.observe_list(
-            check.API, "PID", "CODE", fetch, lambda s: None
+            PRODUCTION_API, "PID", "CODE", fetch, lambda s: None
         )
         self.assertEqual(
             values["list"],
@@ -272,20 +276,20 @@ class ObserveTest(unittest.TestCase):
             return check.Response(403, b"Forbidden")
 
         values, file = check.observe_list(
-            check.API, "PID", "CODE", fetch, lambda s: None
+            PRODUCTION_API, "PID", "CODE", fetch, lambda s: None
         )
         self.assertEqual(values["list"], "403")
         self.assertIsNone(file)
 
-    def test_the_acceptance_api_is_asked_about_the_acceptance_list(self) -> None:
+    def test_the_acceptance_api_is_asked_about_the_wrprc_list(self) -> None:
         calls: list[str] = []
-        api, list_type, code = check.LISTS["ACCEPTANCE_WRPRC"]
+        list_type, code = check.LISTS["WRPRC"]
 
         def fetch(url: str) -> check.Response:
             calls.append(url)
             return check.Response(403, b"Forbidden")
 
-        check.observe_list(api, list_type, code, fetch, lambda s: None)
+        check.observe_list(ACCEPTANCE_API, list_type, code, fetch, lambda s: None)
         self.assertEqual(
             calls,
             [
@@ -300,26 +304,76 @@ class ObserveTest(unittest.TestCase):
             ],
         )
 
+    def test_every_list_is_asked_of_the_environments_api(self) -> None:
+        calls: list[str] = []
 
-class ListsTest(unittest.TestCase):
-    def test_the_production_wrprc_list(self) -> None:
+        def fetch(url: str) -> check.Response:
+            calls.append(url)
+            return check.Response(403, b"Forbidden")
+
+        state, _ = check.observe(ACCEPTANCE_API, fetch, lambda s: None)
         self.assertEqual(
-            check.LISTS["WRPRC"],
-            (
-                "https://eidas.ec.europa.eu/efda/api/v2",
+            list(state),
+            [
+                "WALLET",
+                "PID",
+                "WRPAC",
                 "WRPRC",
-                "WALLET_WRPRC_PROVIDERS_LIST_URL",
-            ),
+                "PUB_EAA",
+                "MDL",
+                "REGISTRARS_REGISTERS",
+            ],
+        )
+        self.assertEqual([url for url in calls if ACCEPTANCE_API not in url], [])
+
+
+class EnvironmentTest(unittest.TestCase):
+    def test_the_api_base_of_each_environment(self) -> None:
+        self.assertEqual(
+            check.ENVIRONMENTS,
+            {
+                "production": "https://eidas.ec.europa.eu/efda/api/v2",
+                "acceptance": "https://acceptance.eidas.ec.europa.eu/efda/api/v2",
+            },
         )
 
-    def test_the_acceptance_wrprc_list(self) -> None:
+    def test_the_seven_lists_both_environments_are_asked_about(self) -> None:
         self.assertEqual(
-            check.LISTS["ACCEPTANCE_WRPRC"],
-            (
-                "https://acceptance.eidas.ec.europa.eu/efda/api/v2",
-                "WRPRC",
-                "WALLET_WRPRC_PROVIDERS_LIST_URL",
-            ),
+            check.LISTS,
+            {
+                "WALLET": ("WALLET", "WALLET_WALLET_PROVIDERS_LIST_URL"),
+                "PID": ("PID", "WALLET_PID_PROVIDERS_LIST_URL"),
+                "WRPAC": ("WRPAC", "WALLET_WRPAC_PROVIDERS_LIST_URL"),
+                "WRPRC": ("WRPRC", "WALLET_WRPRC_PROVIDERS_LIST_URL"),
+                "PUB_EAA": ("PUB_EAA", "WALLET_PUB_EAA_PROVIDERS_LIST_URL"),
+                "MDL": ("MDL", "WALLET_MDL_PROVIDERS_LIST_URL"),
+                "REGISTRARS_REGISTERS": (
+                    "REGISTRARS_REGISTERS",
+                    "WALLET_REGISTRARS_REGISTERS_LIST_URL",
+                ),
+            },
+        )
+
+    def test_each_environment_name_is_an_argument(self) -> None:
+        self.assertEqual(check.chosen(["production"]), "production")
+        self.assertEqual(check.chosen(["acceptance"]), "acceptance")
+
+
+class UsageTest(unittest.TestCase):
+    def test_a_missing_environment(self) -> None:
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed):
+            self.assertEqual(check.main([]), 2)
+        self.assertEqual(
+            printed.getvalue(), "Usage: python3 check.py production|acceptance\n"
+        )
+
+    def test_an_argument_that_is_not_an_environment(self) -> None:
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed):
+            self.assertEqual(check.main(["staging"]), 2)
+        self.assertEqual(
+            printed.getvalue(), "Usage: python3 check.py production|acceptance\n"
         )
 
 
@@ -376,20 +430,34 @@ class ArchiveTest(unittest.TestCase):
         files = {"PID": check.ListFile("https://trust.example/pid.json", b"{}")}
         self.assertEqual(check.new_files(None, observed, files), files)
 
-    def test_path_has_list_name_time_and_file_name(self) -> None:
+    def test_path_has_environment_list_name_time_and_file_name(self) -> None:
         self.assertEqual(
             check.archive_path(
+                "production",
                 "PID",
                 "https://trust.example/lists/eudiw/pid-providers.json",
                 "2026-12-06T135653Z",
             ),
-            "archive/PID/2026-12-06T135653Z-pid-providers.json",
+            "production/archive/PID/2026-12-06T135653Z-pid-providers.json",
         )
 
     def test_path_for_an_address_without_a_file_name(self) -> None:
         self.assertEqual(
-            check.archive_path("PID", "https://trust.example/", "2026-12-06T135653Z"),
-            "archive/PID/2026-12-06T135653Z-list",
+            check.archive_path(
+                "production", "PID", "https://trust.example/", "2026-12-06T135653Z"
+            ),
+            "production/archive/PID/2026-12-06T135653Z-list",
+        )
+
+    def test_the_path_of_the_other_environment_is_under_its_own_directory(self) -> None:
+        self.assertEqual(
+            check.archive_path(
+                "acceptance",
+                "WRPRC",
+                "https://acceptance.trust.example/lists/eudiw/wrprc-providers.json",
+                "2026-12-10T032626Z",
+            ),
+            "acceptance/archive/WRPRC/2026-12-10T032626Z-wrprc-providers.json",
         )
 
 

@@ -1,9 +1,4 @@
 {
-  "ACCEPTANCE_WRPRC": {
-    "address": "200 https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wrprc-providers.json",
-    "list": "200 43349 cccfc59a58a86c712c6c4ccb0ef0f9a3b75dac59270df95a2149fcb47512338c",
-    "published": "200 true"
-  },
   "MDL": {
     "address": "200 https://trust.tech.ec.europa.eu/lists/eudiw/mdl-providers.json",
     "list": "403",

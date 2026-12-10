@@ -1,5 +1,7 @@
 import base64
+import contextlib
 import hashlib
+import io
 import json
 import tempfile
 import unittest
@@ -15,6 +17,7 @@ UNKNOWN_SEAL = b"certificate-the-responder-does-not-know"
 SILENT_SEAL = b"certificate-whose-responder-is-silent"
 WITHOUT_RESPONDER = b"certificate-without-an-ocsp-responder"
 ENTRY_PERSON = b"entry-certificate-of-a-natural-person"
+ENTRY_UNMARKED = b"entry-certificate-without-a-policy-or-name-attributes"
 POLICY_PERSON = b"entry-certificate-with-a-natural-person-policy"
 NAMED_SEAL = b"entry-certificate-named-after-a-person"
 PIVOT_SIGNER = b"certificate-that-signed-a-pivot"
@@ -136,6 +139,10 @@ PRINTED = {
         "CN=A SEAL,O=A Provider,C=PT",
         "CN=CA G1,O=DigitalSign,C=PT",
         ca_issuers=ADDRESS,
+    ),
+    ENTRY_UNMARKED: printed(
+        "CN=Ada Byron,OU=A Provider,O=A Provider,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
     ),
     ENTRY_PERSON: printed(
         "CN=ADA BYRON,GN=ADA,SN=BYRON,C=PT",
@@ -855,6 +862,18 @@ class CertificateRecordTest(unittest.TestCase):
         self.assertEqual(record["type"], "natural person")
         self.assertEqual(record["type_from"], "subject")
 
+    def test_no_subject_of_an_entry_certificate_without_an_organisation_policy(
+        self,
+    ) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(ENTRY_UNMARKED, listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["type_from"], "subject")
+        self.assertNotIn("subject", record)
+
     def test_the_entry_references_of_a_certificate(self) -> None:
         record = chains.certificate_record(
             chains.Certificate(SEAL, listed=["PID"], entries=[dict(ENTRY_REFERENCE)]),
@@ -895,14 +914,15 @@ class CertificateRecordTest(unittest.TestCase):
         self.assertNotIn("signed", record)
         self.assertNotIn("may_sign", record)
 
-    def test_the_subject_of_an_entrys_certificate(self) -> None:
+    def test_no_subject_of_an_entrys_certificate_is_recorded(self) -> None:
         record = chains.certificate_record(
             chains.Certificate(SEAL, listed=["PID"]),
             fetch({}),
             openssl(),
             chains.Lists(ET.fromstring(EUROPEAN)),
         )
-        self.assertEqual(record["subject"], "CN=A SEAL,O=A Provider,C=PT")
+        self.assertNotIn("subject", record)
+        self.assertNotIn("A SEAL", json.dumps(record))
 
     def test_the_revocation_answer_of_an_entrys_certificate(self) -> None:
         record = chains.certificate_record(
@@ -1108,12 +1128,14 @@ class StoredTest(unittest.TestCase):
     def test_the_signer_the_pointer_and_the_entries_of_a_stored_file(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "WALLET").mkdir(parents=True)
-            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+            archive = root / "production" / "archive" / "WALLET"
+            archive.mkdir(parents=True)
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(
                 list_file(PERSON, [PERSON, SEAL], [SEAL, ENTRY_PERSON])
             )
             found = chains.stored_certificates(
                 root,
+                "production",
                 {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
                 "the EU list of trusted lists did not answer with a list",
             )
@@ -1132,12 +1154,14 @@ class StoredTest(unittest.TestCase):
     def test_the_entry_reference_of_a_stored_certificate(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "WALLET").mkdir(parents=True)
-            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+            archive = root / "production" / "archive" / "WALLET"
+            archive.mkdir(parents=True)
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(
                 list_file(PERSON, [], [SEAL])
             )
             found = chains.stored_certificates(
                 root,
+                "production",
                 {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
                 "the EU list of trusted lists did not answer with a list",
             )
@@ -1148,12 +1172,14 @@ class StoredTest(unittest.TestCase):
     def test_a_certificate_a_list_holds_twice_names_the_list_once(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "WALLET").mkdir(parents=True)
-            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+            archive = root / "production" / "archive" / "WALLET"
+            archive.mkdir(parents=True)
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(
                 list_file(PERSON, [SEAL, SEAL], [SEAL, SEAL])
             )
             found = chains.stored_certificates(
                 root,
+                "production",
                 {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
                 "the EU list of trusted lists did not answer with a list",
             )
@@ -1165,32 +1191,35 @@ class StoredTest(unittest.TestCase):
     def test_the_bytes_of_a_stored_certificate(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "PID").mkdir(parents=True)
-            (root / "archive" / "PID" / "2026-12-10T010722Z-list.json").write_bytes(
+            archive = root / "production" / "archive" / "PID"
+            archive.mkdir(parents=True)
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(
                 list_file(PERSON, [], [SEAL])
             )
             found = chains.stored_certificates(
-                root, {}, "the EU list of trusted lists did not answer with a list"
+                root,
+                "production",
+                {},
+                "the EU list of trusted lists did not answer with a list",
             )
         self.assertEqual(found[hashlib.sha256(SEAL).hexdigest()].der, SEAL)
 
     def test_where_each_stored_list_file_came_from(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "WALLET").mkdir(parents=True)
+            archive = root / "production" / "archive" / "WALLET"
+            archive.mkdir(parents=True)
             body = list_file(PERSON, [], [SEAL])
-            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
-                body
-            )
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(body)
             found = chains.stored_lists(
-                root, {"WALLET": {"address": f"200 {LIST_ADDRESS}"}}
+                root, "production", {"WALLET": {"address": f"200 {LIST_ADDRESS}"}}
             )
         self.assertEqual(
             found,
             {
                 "WALLET": {
                     "address": LIST_ADDRESS,
-                    "file": "archive/WALLET/2026-12-10T010722Z-list.json",
+                    "file": "production/archive/WALLET/2026-12-10T010722Z-list.json",
                     "sequence": "7",
                     "sha256": hashlib.sha256(body).hexdigest(),
                 }
@@ -1200,28 +1229,87 @@ class StoredTest(unittest.TestCase):
     def test_a_stored_file_that_is_not_a_list_of_trusted_entities(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "WALLET").mkdir(parents=True)
-            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+            archive = root / "production" / "archive" / "WALLET"
+            archive.mkdir(parents=True)
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(
                 b"<html>Service unavailable"
             )
-            found = chains.stored_lists(root, {})
+            found = chains.stored_lists(root, "production", {})
         self.assertEqual(found["WALLET"]["sequence"], "")
+
+    def test_only_the_named_environments_file_is_a_source(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            production = root / "production" / "archive" / "WRPRC"
+            production.mkdir(parents=True)
+            (production / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [], [SEAL])
+            )
+            acceptance = root / "acceptance" / "archive" / "WRPRC"
+            acceptance.mkdir(parents=True)
+            body = list_file(OTHER, [], [ENTRY_PERSON])
+            (acceptance / "2026-12-10T032626Z-list.json").write_bytes(body)
+            found = chains.stored_lists(
+                root, "acceptance", {"WRPRC": {"address": f"200 {LIST_ADDRESS}"}}
+            )
+        self.assertEqual(
+            found,
+            {
+                "WRPRC": {
+                    "address": LIST_ADDRESS,
+                    "file": "acceptance/archive/WRPRC/2026-12-10T032626Z-list.json",
+                    "sequence": "7",
+                    "sha256": hashlib.sha256(body).hexdigest(),
+                }
+            },
+        )
+
+    def test_only_the_named_environments_certificates_are_found(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            production = root / "production" / "archive" / "WRPRC"
+            production.mkdir(parents=True)
+            (production / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [], [SEAL])
+            )
+            acceptance = root / "acceptance" / "archive" / "WRPRC"
+            acceptance.mkdir(parents=True)
+            (acceptance / "2026-12-10T032626Z-list.json").write_bytes(
+                list_file(OTHER, [], [ENTRY_PERSON])
+            )
+            found = chains.stored_certificates(
+                root,
+                "acceptance",
+                {},
+                "the EU list of trusted lists did not answer with a list",
+            )
+        self.assertEqual(
+            list(found),
+            [
+                hashlib.sha256(OTHER).hexdigest(),
+                hashlib.sha256(ENTRY_PERSON).hexdigest(),
+            ],
+        )
 
     def test_the_newest_stored_file_is_the_one_read(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "WALLET").mkdir(parents=True)
-            (root / "archive" / "WALLET" / "2026-12-09T010722Z-list.json").write_bytes(
+            archive = root / "production" / "archive" / "WALLET"
+            archive.mkdir(parents=True)
+            (archive / "2026-12-09T010722Z-list.json").write_bytes(
                 list_file(OTHER, [], [])
             )
-            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(
                 list_file(PERSON, [], [])
             )
-            (
-                root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json.headers"
-            ).write_text("Content-Type: application/json\n")
+            (archive / "2026-12-10T010722Z-list.json.headers").write_text(
+                "Content-Type: application/json\n"
+            )
             found = chains.stored_certificates(
-                root, {}, "the EU list of trusted lists did not answer with a list"
+                root,
+                "production",
+                {},
+                "the EU list of trusted lists did not answer with a list",
             )
         self.assertEqual(list(found), [hashlib.sha256(PERSON).hexdigest()])
 
@@ -1229,7 +1317,9 @@ class StoredTest(unittest.TestCase):
 class EuropeanTest(unittest.TestCase):
     def test_the_signer_and_the_certificates_the_eu_list_names(self) -> None:
         with tempfile.TemporaryDirectory() as name:
-            found = chains.stored_certificates(Path(name), {}, ET.fromstring(EUROPEAN))
+            found = chains.stored_certificates(
+                Path(name), "production", {}, ET.fromstring(EUROPEAN)
+            )
         self.assertEqual(
             {key: (value.signed, value.may_sign) for key, value in found.items()},
             {
@@ -1243,12 +1333,14 @@ class EuropeanTest(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "archive" / "WALLET").mkdir(parents=True)
-            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+            archive = root / "production" / "archive" / "WALLET"
+            archive.mkdir(parents=True)
+            (archive / "2026-12-10T010722Z-list.json").write_bytes(
                 list_file(PERSON, [PERSON, SEAL], [])
             )
             found = chains.stored_certificates(
                 root,
+                "production",
                 {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
                 ET.fromstring(EUROPEAN),
             )
@@ -1317,7 +1409,9 @@ class PivotTest(unittest.TestCase):
 
     def test_a_certificate_only_a_pivot_names_has_no_record(self) -> None:
         with tempfile.TemporaryDirectory() as name:
-            found = chains.stored_certificates(Path(name), {}, ET.fromstring(EUROPEAN))
+            found = chains.stored_certificates(
+                Path(name), "production", {}, ET.fromstring(EUROPEAN)
+            )
         self.assertNotIn(hashlib.sha256(PIVOT_SIGNER).hexdigest(), found)
 
 
@@ -1545,6 +1639,24 @@ class ReasonTest(unittest.TestCase):
                     " names the issuer certificate"
                 )
             },
+        )
+
+
+class UsageTest(unittest.TestCase):
+    def test_a_missing_environment(self) -> None:
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed):
+            self.assertEqual(chains.main([]), 2)
+        self.assertEqual(
+            printed.getvalue(), "Usage: python3 chains.py production|acceptance\n"
+        )
+
+    def test_an_argument_that_is_not_an_environment(self) -> None:
+        printed = io.StringIO()
+        with contextlib.redirect_stderr(printed):
+            self.assertEqual(chains.main(["staging"]), 2)
+        self.assertEqual(
+            printed.getvalue(), "Usage: python3 chains.py production|acceptance\n"
         )
 
 

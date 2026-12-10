@@ -22,12 +22,15 @@ jobs:
       - run: python3 -m unittest discover -s tests
 
       - name: Record the chains
-        run: python3 chains.py
+        run: python3 chains.py production
+
+      - name: Record the chains of the test lists
+        run: python3 chains.py acceptance
 
       - name: Commit the chains
         shell: bash
         run: |
-          git add chains.json
+          git add production/chains.json acceptance/chains.json
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "$(date -u +%Y-%m-%d): chains recorded"

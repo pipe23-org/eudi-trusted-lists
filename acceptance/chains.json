@@ -1,0 +1,1388 @@
+{
+  "format": 1,
+  "recorded": "2026-12-10T07:51:24Z",
+  "sources": {
+    "lists": {
+      "WALLET": {
+        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wallet-providers.json",
+        "file": "acceptance/archive/WALLET/2026-12-10T073926Z-wallet-providers.json",
+        "sequence": "8",
+        "sha256": "a4e1cc010862fb38efb1d2f67688b3ab3bc51eeabc5a4c32997cebcbed8af14b"
+      },
+      "PID": {
+        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/pid-providers.json",
+        "file": "acceptance/archive/PID/2026-12-10T073926Z-pid-providers.json",
+        "sequence": "9",
+        "sha256": "32920a7d151387a377afc997027af491ae35b528b3e3cdc31886334d21321bc6"
+      },
+      "WRPAC": {
+        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wrpac-providers.json",
+        "file": "acceptance/archive/WRPAC/2026-12-10T073926Z-wrpac-providers.json",
+        "sequence": "5",
+        "sha256": "b3efe0a71fa888be41e82497c6cd2035332749409bc12b31322146ecce936a7c"
+      },
+      "WRPRC": {
+        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wrprc-providers.json",
+        "file": "acceptance/archive/WRPRC/2026-12-10T032626Z-wrprc-providers.json",
+        "sequence": "1",
+        "sha256": "cccfc59a58a86c712c6c4ccb0ef0f9a3b75dac59270df95a2149fcb47512338c"
+      },
+      "PUB_EAA": {
+        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/pub-eaa-providers.json",
+        "file": "acceptance/archive/PUB_EAA/2026-12-10T073926Z-pub-eaa-providers.json",
+        "sequence": "6",
+        "sha256": "0e062bf7f7ea01aa035dffde9c635c9f0d20a78a5942165c1887ed35fc17a3ce"
+      },
+      "MDL": {
+        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/mdl-providers.json",
+        "file": "acceptance/archive/MDL/2026-12-10T073926Z-mdl-providers.json",
+        "sequence": "2",
+        "sha256": "48ddb03d82b50bd277f1274261ccc295994197e048f14cb7caade4c548617313"
+      },
+      "REGISTRARS_REGISTERS": {
+        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/registrars-and-registers.json",
+        "file": "acceptance/archive/REGISTRARS_REGISTERS/2026-12-10T073926Z-registrars-and-registers.json",
+        "sequence": "1",
+        "sha256": "f03e20057389f259fafa8d5cd17014228c74bee287b0f8476cf1b6c3586414eb"
+      }
+    },
+    "trusted_lists": {
+      "EU": {
+        "address": "https://ec.europa.eu/tools/lotl/eu-lotl.xml",
+        "sequence": "399",
+        "issued": "2026-12-01T15:50:51Z",
+        "sha256": "4104941e4c26f04d66b1381ed27b9b24abb7617502e365cd321a44f8decc6663",
+        "pivots": [
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-378.xml",
+            "sequence": "378",
+            "issued": "2026-01-21T07:23:26Z",
+            "sha256": "2b1168ceab0eecd1d367ae81a0c6269b8bb423b07f0cbe16655b55c1fd143a22",
+            "signed_by": "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+              "c0641c4f7d56c431b1c924742db7fce9c1eef7d7fd212113a2768486b3abcdc5",
+              "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5",
+              "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18",
+              "236103f03a8031ae8f47f9059bf8de38564cdbfebedde4a597d50f8980aa653b"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-341.xml",
+            "sequence": "341",
+            "issued": "2024-05-31T08:10:34Z",
+            "sha256": "fd323ca98c57ce8bab8c614f069b10ce2f437a98bb94b43625a57e1723f416d1",
+            "signed_by": "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+              "87905c2c9051ce2d45ddbe3822838fa705bf3a3a607364933b8d1f7a701553de",
+              "d3238ed284dc478f862c285b005f72e9be61e076d077aec513dac9a2bfb69341",
+              "9c012783969247ad302f0584797e1743ed2305ef76bdb7a8311c5fef6387a0ed",
+              "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5",
+              "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-335.xml",
+            "sequence": "335",
+            "issued": "2023-11-24T07:00:44Z",
+            "sha256": "ef187d0a3fc7a63827e620df417f9f840ad98a1618eaf7207c905331f0094e68",
+            "signed_by": "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "9127bcbde1586e02db9d714988139ea2805f21dc088348a7e4fe6269895138bd",
+              "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797",
+              "2697cd0f55aed0905055894ee0b63d7c31c875554cc6394b5c3541cacb4b1ef1",
+              "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+              "87905c2c9051ce2d45ddbe3822838fa705bf3a3a607364933b8d1f7a701553de",
+              "d3238ed284dc478f862c285b005f72e9be61e076d077aec513dac9a2bfb69341",
+              "9c012783969247ad302f0584797e1743ed2305ef76bdb7a8311c5fef6387a0ed"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-300.xml",
+            "sequence": "300",
+            "issued": "2021-10-25T08:30:00Z",
+            "sha256": "0d2982a5938c2857f594470ce1790a69ced1eb9864728bd9670fdec4cdf833b2",
+            "signed_by": "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "9127bcbde1586e02db9d714988139ea2805f21dc088348a7e4fe6269895138bd",
+              "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797",
+              "c7a2a670c40eb3d952abaf5a6f84e7da9ef58c3662df54774f2c350b5c95d8f3",
+              "2697cd0f55aed0905055894ee0b63d7c31c875554cc6394b5c3541cacb4b1ef1",
+              "64a9cd80292fdb5a6496ecfcf0dfdbe6a441fbcedfe36f0b214a8f452e77afa8"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-282.xml",
+            "sequence": "282",
+            "issued": "2021-02-09T09:00:00Z",
+            "sha256": "7145643bc9609518e68fb122d9ea74fd4d940e4d1a8ab272c251609b82cac69c",
+            "signed_by": "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "17f7711fc9cb702a35cd1ddf03ff130c6dd02a4e56f7cb8cd5c9adcf52ea3f95",
+              "b5f79fe798aaffb506e7ef62faf0e26ee473e82f04cf1fa1ad71f9a5947a7f90",
+              "1e34ff80c03e03f898218c5e99041c5c5e8314ac62722e0711b37fa1b0f96743",
+              "56f705c2e46cb35a78b27a7a1364c733fb8226d96ff01e8e2f02103136a86751",
+              "9127bcbde1586e02db9d714988139ea2805f21dc088348a7e4fe6269895138bd",
+              "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797"
+            ]
+          }
+        ]
+      },
+      "BE": {
+        "address": "https://tsl.belgium.be/tsl-be.xml",
+        "sequence": "84",
+        "issued": "2026-10-20T15:00:00Z",
+        "sha256": "671927a2e4482d6a52a47bce0d21d0e002cfa0e9febead323fb60dba57735ff9"
+      },
+      "HU": {
+        "address": "https://www.nmhh.hu/tl/pub/HU_TL.xml",
+        "sequence": "100",
+        "issued": "2026-10-19T11:00:00Z",
+        "sha256": "79118e669b0b3291ce079854b9be49936defecde9f88f35155a5862345dbe31a"
+      },
+      "NO": {
+        "address": "https://nkom.no/files/TL/NO_TL.xml",
+        "sequence": "91",
+        "issued": "2026-11-09T14:29:48Z",
+        "sha256": "50cce861f2d0efe6561b7eb8f6e11e69d051d6875482e05c46978c749cfce234"
+      },
+      "PT": {
+        "address": "https://www.gns.gov.pt/media/TSLPT.xml",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "sha256": "430f69d1d5b3c9f5efb0d54a15f127c38a3e06e318691324e23145f3a94e44e7"
+      }
+    }
+  },
+  "certificates": {
+    "08efcf574ade4b0025ac47037906802952fcf12a4fa9eacd4ecbb643ad734553": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2024-08-23",
+      "until": "2033-11-19",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "PT",
+          "organisation": "AMA - Agência para a Modernização Administrativa",
+          "service": "name_pid_solution_pt",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "0ccf87a5abf4db89bde4e10202e2523296bea7d835ba6a5a41054b9e1e6b8949": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-11-20",
+      "until": "2028-11-20",
+      "policies": [],
+      "signed": [
+        "WALLET",
+        "WRPRC",
+        "MDL",
+        "REGISTRARS_REGISTERS"
+      ],
+      "issuer": {
+        "cn": "CommisSign - 2",
+        "o": "European Commission",
+        "c": "",
+        "sha256": "1cf5345187b771cf2b01598e59d2cada2de93cff6bcc5066c75a96392a2fe9e1",
+        "address": "http://commissign.pki.ec.europa.eu/info/aia/onlineCA.crt"
+      },
+      "signature": "verified",
+      "list": {
+        "reason": "no trusted list for the issuer's country"
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:25:02 2026 GMT",
+        "address": "http://commissign.pki.ec.europa.eu/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "13b8337d03a164604873168d77dce6cd90429ae1c09f157a530ad233a4aba0f1": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-09-25",
+      "until": "2026-09-25",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "PL",
+          "organisation": "PID Provider1",
+          "service": "Test Service 1",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "236103f03a8031ae8f47f9059bf8de38564cdbfebedde4a597d50f8980aa653b": {
+      "type": "organisation",
+      "type_from": "policy",
+      "from": "2025-12-17",
+      "until": "2029-12-17",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.6",
+        "0.4.0.194112.1.3"
+      ],
+      "may_sign": [
+        "LOTL"
+      ],
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:51:26 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "2544aa023113647d17686e788e8d883ec15a1d63d9ef03bdd11dd22be7527a1d": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-10-10",
+      "until": "2026-10-08",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "NO",
+          "organisation": "Digitaliseringsdirektoratet - Bevisporten",
+          "service": "name_PID_solution_no",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "cn": "eidas2sandkasse EAA Provider CA test",
+        "o": "DIGITALISERINGSDIREKTORATET",
+        "c": "NO",
+        "sha256": "c24a8f46fa29d2cd86c19a3a1c58de0c92e37fbefe521639d0db1147d2af03eb",
+        "address": "https://ca.test.eidas2sandkasse.net/v1/certs/intermediates/eaa_provider.cer"
+      },
+      "signature": "verified",
+      "list": {
+        "reason": "no service of the national trusted list names the issuer certificate"
+      },
+      "revocation": {
+        "reason": "no OCSP responder in the certificate"
+      }
+    },
+    "255117f9cb6cb4fe374abd5ccb979d68fb7b52cc0712feb542391de24128dc0b": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-05-09",
+      "until": "2030-04-29",
+      "policies": [],
+      "listed": [
+        "WRPAC"
+      ],
+      "entries": [
+        {
+          "list": "WRPAC",
+          "country": "NO",
+          "organisation": "eidas2sandkasse RP Access CA test",
+          "service": "name_wrpac_solution_no",
+          "service_type": "WRPAC/Issuance"
+        }
+      ],
+      "issuer": {
+        "cn": "eidas2sandkasse.net root CA test",
+        "o": "",
+        "c": "no",
+        "sha256": "922037723cc1df3aff6c3d1f62aeb24df59104a3fcbbaa766fc52e0b1f6b8e96",
+        "address": "https://ca.test.eidas2sandkasse.net/v1/certs/root.cer"
+      },
+      "signature": "verified",
+      "list": {
+        "reason": "no trusted list for the issuer's country"
+      },
+      "revocation": {
+        "reason": "no OCSP responder in the certificate"
+      }
+    },
+    "39e3d3cc8bb0686ea0dcdb6f523996b6ed0b5ce4def3e50785439709601a2e94": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-11-19",
+      "until": "2035-11-17",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "DE",
+          "organisation": "Bundesdruckerei GmbH",
+          "service": "name_pid_solution_de_1",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "3b0a223e8748f3c42217298ad905ecf1a104e73cd2c54ff21da16fda8070b297": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-04-09",
+      "until": "2034-07-06",
+      "policies": [],
+      "listed": [
+        "WALLET",
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "WALLET",
+          "country": "FR",
+          "organisation": "Reference implementation TEST FR Wallet Provider",
+          "service": "FR Wallet Issuance",
+          "service_type": "WalletSolution/Issuance"
+        },
+        {
+          "list": "WALLET",
+          "country": "FR",
+          "organisation": "Reference implementation TEST FR Wallet Provider",
+          "service": "FR Wallet Revocation",
+          "service_type": "WalletSolution/Revocation"
+        },
+        {
+          "list": "PID",
+          "country": "FR",
+          "organisation": "Reference implementation TEST EU PID Provider",
+          "service": "EU PID Issuance",
+          "service_type": "PID/Issuance"
+        },
+        {
+          "list": "PID",
+          "country": "FR",
+          "organisation": "Reference implementation TEST EU PID Provider",
+          "service": "EU PID Revocation",
+          "service_type": "PID/Revocation"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "4a5424546c2df838ac9a280ce097036a5c3afe762068691efcf3fdddb611d6d0": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-10-15",
+      "until": "2026-10-15",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "NO",
+          "organisation": "Digitaliseringsdirektoratet - PID-utsteder",
+          "service": "name_PID_solution_no_2",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "cn": "eidas2sandkasse PID Provider CA test",
+        "o": "",
+        "c": "no",
+        "sha256": "6bf6f9cb5983185380246e7793e7c3d09c173fd26b27dfc76af0bbc6d0967bcd",
+        "address": "https://ca.test.eidas2sandkasse.net/v1/certs/intermediates/pid_provider.cer"
+      },
+      "signature": "failed",
+      "list": {
+        "reason": "no trusted list for the issuer's country"
+      },
+      "revocation": {
+        "reason": "no OCSP responder in the certificate"
+      }
+    },
+    "5163891bdfa3166a4a6f881ecc13345c78b806e1928d7449b9aa23415aa44764": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2026-01-05",
+      "until": "2027-01-05",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "LI",
+          "organisation": "Liechtenstein National Administration",
+          "service": "PID Service 1",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "560df96d2cf6fb50a6dd38cae6c9d27868f723e6f24c10e7a325f8fdb98da824": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-02-19",
+      "until": "2045-02-14",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "EE",
+          "organisation": "TEST Authority",
+          "service": "name_pid_solution_ee",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "5972e6ad981654db82eccbee27e6da874801c0c9b80bc8a8d130e25e0afa0ab7": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-11-03",
+      "until": "2026-11-03",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "EL",
+          "organisation": "GRNET",
+          "service": "name_pid_solution_el",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "61eef0e2e97540b1679313da7c90aaafbe6f89efbf52f2343c3489095471c239": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2024-10-16",
+      "until": "2035-09-29",
+      "policies": [],
+      "listed": [
+        "PUB_EAA"
+      ],
+      "entries": [
+        {
+          "list": "PUB_EAA",
+          "country": "FR",
+          "organisation": "Test Value",
+          "service": "Service 1",
+          "service_type": "PubEAA/Issuance"
+        },
+        {
+          "list": "PUB_EAA",
+          "country": "FR",
+          "organisation": "Test Value",
+          "service": "Service 1",
+          "service_type": "PubEAA/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "6203c6a2c67f21f4a7c8f10931e65fcda9d33d05b228a12fc369313ef2cc4385": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-05-28",
+      "until": "2035-05-26",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "AT",
+          "organisation": "ISO Root CA",
+          "service": "name_pid_solution_at_2",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "6bf6f9cb5983185380246e7793e7c3d09c173fd26b27dfc76af0bbc6d0967bcd": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-07-14",
+      "until": "2029-12-16",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "NO",
+          "organisation": "eidas2sandkasse PID Provider CA test",
+          "service": "name_PID_solution_no_3",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "cn": "eidas2sandkasse.net root CA test",
+        "o": "",
+        "c": "no",
+        "sha256": "922037723cc1df3aff6c3d1f62aeb24df59104a3fcbbaa766fc52e0b1f6b8e96",
+        "address": "https://ca.test.eidas2sandkasse.net/v1/certs/root.cer"
+      },
+      "signature": "verified",
+      "list": {
+        "reason": "no trusted list for the issuer's country"
+      },
+      "revocation": {
+        "reason": "no OCSP responder in the certificate"
+      }
+    },
+    "7869a60bf30b1467f03575b7780b5d9ebcdfc21e430adb83b30554a93a406b8f": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-09-18",
+      "until": "2030-09-18",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "PL",
+          "organisation": "PID Provider1",
+          "service": "Test Service 2",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "8c31e389a7e89b3fb1bce314507c93a6e8f46bd5da88e1a343156896333fd7e2": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-04-07",
+      "until": "2026-04-07",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "AT",
+          "organisation": "A-SIT",
+          "service": "name_pid_solution_at_1",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "95f8e8faf4a5332a185482d4aea9d43c10e5b12471ac604a1f30a93a28066da8": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2017-09-22",
+      "until": "2042-09-22",
+      "policies": [
+        "X509v3 Any Policy"
+      ],
+      "listed": [
+        "WALLET",
+        "PID",
+        "WRPAC"
+      ],
+      "entries": [
+        {
+          "list": "WALLET",
+          "country": "HU",
+          "organisation": "Microsec Ltd.",
+          "service": "name_wallet_solution_ojeu_hu",
+          "service_type": "WalletSolution/Issuance"
+        },
+        {
+          "list": "PID",
+          "country": "HU",
+          "organisation": "Microsec Ltd.",
+          "service": "name_pid_solution_hu_1",
+          "service_type": "PID/Issuance"
+        },
+        {
+          "list": "WRPAC",
+          "country": "HU",
+          "organisation": "Microsec Ltd.",
+          "service": "name_wrpac_solution_hu",
+          "service_type": "WRPAC/Issuance"
+        }
+      ],
+      "issuer": {
+        "cn": "Test e-Szigno Root CA 2017",
+        "o": "Microsec Ltd.",
+        "c": "HU",
+        "sha256": "f213fe0f13db8bf2613b14ba7da00ffaa96b289c25ec95a2dea1eb25874b9362",
+        "address": "http://teszt.e-szigno.hu/trootca2017.crt"
+      },
+      "signature": "verified",
+      "list": {
+        "reason": "no service of the national trusted list names the issuer certificate"
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:51:33 2026 GMT",
+        "address": "http://teszt.e-szigno.hu/testrootca2017ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "9fbe1f751129dbec1053507dda0b1739509df9ee2447e056f9858fe4ab58fb2f": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2023-09-15",
+      "until": "2026-09-15",
+      "policies": [],
+      "signed": [
+        "PID",
+        "WRPAC",
+        "PUB_EAA"
+      ],
+      "issuer": {
+        "cn": "CommisSign - 2",
+        "o": "European Commission",
+        "c": "",
+        "sha256": "1cf5345187b771cf2b01598e59d2cada2de93cff6bcc5066c75a96392a2fe9e1",
+        "address": "http://commissign.pki.ec.europa.eu/info/aia/onlineCA.crt"
+      },
+      "signature": "verified",
+      "list": {
+        "reason": "no trusted list for the issuer's country"
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:25:02 2026 GMT",
+        "address": "http://commissign.pki.ec.europa.eu/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "a2689cfb19bfa3053610851a76e44634ca1b98aa431272b69719591777fbb549": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-07-14",
+      "until": "2029-12-16",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "NO",
+          "organisation": "eidas2sandkasse Pub EAA Provider CA test",
+          "service": "name_PID_solution_no_4",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "cn": "eidas2sandkasse.net root CA test",
+        "o": "",
+        "c": "no",
+        "sha256": "922037723cc1df3aff6c3d1f62aeb24df59104a3fcbbaa766fc52e0b1f6b8e96",
+        "address": "https://ca.test.eidas2sandkasse.net/v1/certs/root.cer"
+      },
+      "signature": "verified",
+      "list": {
+        "reason": "no trusted list for the issuer's country"
+      },
+      "revocation": {
+        "reason": "no OCSP responder in the certificate"
+      }
+    },
+    "a90e8acf3cd507c7158c281004044fb6dea478c06187bec19e10c9f9530f8c09": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-11-21",
+      "until": "2035-11-19",
+      "policies": [],
+      "listed": [
+        "WALLET"
+      ],
+      "entries": [
+        {
+          "list": "WALLET",
+          "country": "IT",
+          "organisation": "PagoPA Wallet Provider Root CA",
+          "service": "name_eudiw_solution_it",
+          "service_type": "WalletSolution/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18": {
+      "type": "natural person",
+      "type_from": "policy",
+      "from": "2024-04-26",
+      "until": "2027-04-26",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.4",
+        "0.4.0.194112.1.2"
+      ],
+      "may_sign": [
+        "LOTL"
+      ],
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:51:34 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "c0641c4f7d56c431b1c924742db7fce9c1eef7d7fd212113a2768486b3abcdc5": {
+      "type": "natural person",
+      "type_from": "policy",
+      "from": "2025-11-24",
+      "until": "2029-11-23",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.4",
+        "0.4.0.194112.1.2"
+      ],
+      "may_sign": [
+        "LOTL"
+      ],
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      },
+      "revocation": {
+        "answer": "revoked",
+        "this_update": "Dec 10 07:51:34 2026 GMT",
+        "revoked_at": "Apr 27 16:12:25 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "c8d95c1ea8d800a4fb7659b363dda38fdafb5eee48713d2a06770f8e8d0bcb8e": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2024-01-15",
+      "until": "2033-01-12",
+      "policies": [],
+      "listed": [
+        "PID"
+      ],
+      "entries": [
+        {
+          "list": "PID",
+          "country": "FI",
+          "organisation": "Digi- ja väestötietovirasto",
+          "service": "name_PID_solution_fi",
+          "service_type": "PID/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474": {
+      "type": "natural person",
+      "type_from": "policy",
+      "from": "2018-06-01",
+      "until": "2028-05-30",
+      "policies": [
+        "2.16.56.12.1.1.2.1",
+        "0.4.0.194112.1.2"
+      ],
+      "may_sign": [
+        "LOTL"
+      ],
+      "issuer": {
+        "cn": "Citizen CA",
+        "o": "Certipost N.V./S.A.",
+        "c": "BE",
+        "sha256": "15917c4cb74bb301c445a2e030cdd290918c80320381006927d22a43fd41ffd1",
+        "address": "http://certs.eid.belgium.be/citizen201803.crt"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "BE",
+        "sequence": "84",
+        "issued": "2026-10-20T15:00:00Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "authority key identifier",
+            "provider": "Certipost n.v./s.a.",
+            "service": "CN=Belgium Root CA4, C=BE",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2016-06-30T22:00:00Z"
+          }
+        ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:51:35 2026 GMT",
+        "address": "http://ocsp.eid.belgium.be/2",
+        "responder_signature": "not verified"
+      }
+    },
+    "d56c6cfeeca1c39034b86e346555f8f9b95748a35d822a74e846d59f594980f0": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-06-26",
+      "until": "2026-06-26",
+      "policies": [],
+      "listed": [
+        "WRPAC"
+      ],
+      "entries": [
+        {
+          "list": "WRPAC",
+          "country": "AT",
+          "organisation": "A-SIT",
+          "service": "name_wrpac_solution_at",
+          "service_type": "WRPAC/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "d693d717d67d2c1f5364aa62a3e33bd753e7da928f5f78f5b610315a4c08225b": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-04-09",
+      "until": "2034-07-06",
+      "policies": [],
+      "listed": [
+        "WALLET"
+      ],
+      "entries": [
+        {
+          "list": "WALLET",
+          "country": "NL",
+          "organisation": "Reference implementation TEST NL Wallet Provider",
+          "service": "NL Wallet Issuance",
+          "service_type": "WalletSolution/Issuance"
+        },
+        {
+          "list": "WALLET",
+          "country": "NL",
+          "organisation": "Reference implementation TEST NL Wallet Provider",
+          "service": "NL Wallet Revocation",
+          "service_type": "WalletSolution/Revocation"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5": {
+      "type": "natural person",
+      "type_from": "policy",
+      "from": "2024-05-06",
+      "until": "2027-05-06",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.4",
+        "0.4.0.194112.1.2"
+      ],
+      "may_sign": [
+        "LOTL"
+      ],
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:51:36 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1": {
+      "type": "organisation",
+      "type_from": "policy",
+      "from": "2023-11-17",
+      "until": "2027-11-17",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.6",
+        "0.4.0.194112.1.3"
+      ],
+      "signed": [
+        "LOTL"
+      ],
+      "may_sign": [
+        "LOTL"
+      ],
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 07:51:36 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "e3ea46aed671d79bb176c90f28c6538635a3a7c550555a36f9da3a6a2b19209c": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2025-09-25",
+      "until": "2026-09-25",
+      "policies": [],
+      "listed": [
+        "WRPAC"
+      ],
+      "entries": [
+        {
+          "list": "WRPAC",
+          "country": "PL",
+          "organisation": "WRPAC Provider - failing conformance checks",
+          "service": "WRPAC Service 1",
+          "service_type": "WRPAC/Issuance"
+        },
+        {
+          "list": "WRPAC",
+          "country": "LI",
+          "organisation": "WRPAC Provider1",
+          "service": "WRPAC Service 1",
+          "service_type": "WRPAC/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "f2e83fb53c0c1513a5e25b2bdcc110e986cf1302d276cac9ecca9665a3ca4b76": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2024-10-07",
+      "until": "2034-08-16",
+      "policies": [],
+      "listed": [
+        "WALLET",
+        "PUB_EAA"
+      ],
+      "entries": [
+        {
+          "list": "WALLET",
+          "country": "PL",
+          "organisation": "Test organization",
+          "service": "Wallet Service",
+          "service_type": "WalletSolution/Issuance"
+        },
+        {
+          "list": "PUB_EAA",
+          "country": "LI",
+          "organisation": "Test LI Pub-EAA provider",
+          "service": "Pub-EAA service LI",
+          "service_type": "PubEAA/Issuance"
+        }
+      ],
+      "issuer": {
+        "reason": "the CA Issuers address did not answer with a certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    },
+    "f62ee931863114d5e68354ebb779ad462b845e7804ae1cccf434eab6aea0e31d": {
+      "type": "organisation",
+      "type_from": "subject",
+      "from": "2026-08-21",
+      "until": "2030-08-21",
+      "policies": [],
+      "listed": [
+        "WRPAC"
+      ],
+      "entries": [
+        {
+          "list": "WRPAC",
+          "country": "FR",
+          "organisation": "FR WRPAC Provider",
+          "service": "FR WRPAC Issuance",
+          "service_type": "WRPAC/Issuance"
+        },
+        {
+          "list": "WRPAC",
+          "country": "FR",
+          "organisation": "FR WRPAC Provider",
+          "service": "FR WRPAC Revocation",
+          "service_type": "WRPAC/Revocation"
+        }
+      ],
+      "issuer": {
+        "reason": "no CA Issuers address in the certificate"
+      },
+      "signature": "not attempted",
+      "list": {
+        "reason": "not attempted"
+      },
+      "revocation": {
+        "reason": "the issuer certificate was not read"
+      }
+    }
+  }
+}

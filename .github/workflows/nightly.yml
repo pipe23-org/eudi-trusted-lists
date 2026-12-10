@@ -22,24 +22,32 @@ jobs:
       - run: python3 -m unittest discover -s tests
 
       - name: Check the lists
-        run: python3 check.py
+        run: python3 check.py production
+
+      - name: Check the test lists
+        if: ${{ !cancelled() }}
+        run: python3 check.py acceptance
 
       # Runs after a failed check too: the commit is the record that the run happened.
       - name: Commit the state
-        if: ${{ !cancelled() && hashFiles('reports/summary.txt') != '' }}
+        if: ${{ !cancelled() && hashFiles('reports/production/summary.txt') != '' }}
         shell: bash
         run: |
-          git add state.json checks.jsonl
-          if [ -d archive ]; then git add archive; fi
+          git add production acceptance
+          summary="$(cat reports/production/summary.txt)"
+          if ! ls reports/production/*.md >/dev/null 2>&1 \
+             && ls reports/acceptance/*.md >/dev/null 2>&1; then
+            summary="acceptance $(cat reports/acceptance/summary.txt)"
+          fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -m "$(cat reports/summary.txt)"
+              commit -m "$summary"
           git push origin HEAD:main
 
       # One standing issue carries every change as a comment. The first change
       # creates it.
       - name: Report changes
-        if: ${{ !cancelled() && hashFiles('reports/*.md') != '' }}
+        if: ${{ !cancelled() && hashFiles('reports/production/*.md') != '' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -55,14 +63,38 @@ jobs:
               --body "The nightly workflow adds a comment to this issue each time a list changes.")
             issue="${url##*/}"
           fi
-          for report in reports/*.md; do
+          for report in reports/production/*.md; do
+            { echo "## $(head -n 1 "$report")"; tail -n +2 "$report"; } > comment.md
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          done
+
+      - name: Report changes to the test lists
+        if: ${{ !cancelled() && hashFiles('reports/acceptance/*.md') != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --label list-change-acceptance \
+            --state open --json number --jq '.[0].number // empty')
+          if [ -z "$issue" ]; then
+            gh label create list-change-acceptance --repo "$GITHUB_REPOSITORY" --force
+            url=$(gh issue create --repo "$GITHUB_REPOSITORY" --label list-change-acceptance \
+              --title "List changes on the test lists" \
+              --body "The nightly workflow adds a comment to this issue each time a test list changes.")
+            issue="${url##*/}"
+          fi
+          for report in reports/acceptance/*.md; do
             { echo "## $(head -n 1 "$report")"; tail -n +2 "$report"; } > comment.md
             gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           done
 
       - name: Build the page
         if: ${{ !cancelled() }}
-        run: python3 page.py
+        run: python3 page.py production site
+
+      - name: Build the test page
+        if: ${{ !cancelled() }}
+        run: python3 page.py acceptance site/test
 
       - uses: actions/upload-pages-artifact@v5
         if: ${{ !cancelled() && vars.DEPLOY_PAGES == 'true' }}
