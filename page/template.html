@@ -53,13 +53,14 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px;
   vertical-align: -1px; }
 #panel { font-size: 14px; }
-#panel h2 { margin: 0 0 8px; font-size: 17px; }
-#panel h3 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+#panel h2 { margin: 0 0 14px; font-size: 17px; }
+#panel h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
   color: var(--ink-2); }
 #panel .svc { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--rule); }
 #panel .svc b { display: block; font-weight: 600; }
 #panel .svc span { display: block; color: var(--ink-2); }
 #panel .none { color: var(--muted); }
+#panel .def { color: var(--ink-2); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 13px; width: 100%; }
 th, td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
@@ -215,15 +216,16 @@ function el(tag, text, cls) {
 
 function show(cc) {
   panel.replaceChildren();
+  const list = D.lists[selected];
+  if (cc) panel.append(el('h2', D.names[cc] || cc));
+  panel.append(el('h3', list.label));
+  panel.append(el('p', list.definition, 'def'));
   if (!cc) {
     outline.removeAttribute('href');
     panel.append(el('p', 'Point at a country to see its entries. Select it to keep it shown.', 'none'));
     return;
   }
   outline.setAttribute('href', '#c-' + cc);
-  panel.append(el('h2', D.names[cc] || cc));
-  const list = D.lists[selected];
-  panel.append(el('h3', list.label));
   const entries = list.countries[cc];
   if (!entries) panel.append(el('p', 'No entry.', 'none'));
   for (const entry of entries || []) {
@@ -238,6 +240,17 @@ function show(cc) {
   }
 }
 
+// The sections under the map show the selected list, and the entries of the selected country when there is one.
+function filter() {
+  for (const node of document.querySelectorAll('main [data-list]:not(button)'))
+    node.hidden = node.dataset.list !== selected || (node.dataset.cc && pinned && node.dataset.cc !== pinned);
+  const table = document.getElementById('entries');
+  const shown = [...table.tBodies[0].rows].some(row => !row.hidden);
+  table.hidden = !shown;
+  document.getElementById('no-entries').textContent = shown ? ''
+    : 'No entry' + (pinned ? ' for ' + (D.names[pinned] || pinned) : '') + ' on the ' + D.lists[selected].label + ' list.';
+}
+
 function select(name) {
   selected = name;
   for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.list === name));
@@ -246,6 +259,7 @@ function select(name) {
   for (const use of document.querySelectorAll('.map use[data-cc]'))
     use.setAttribute('class', list.countries[use.dataset.cc] ? 'on' : use.dataset.base);
   show(pinned);
+  filter();
 }
 
 for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.list));
@@ -261,6 +275,7 @@ map.addEventListener('click', e => {
   const u = e.target.closest('use[data-cc]');
   pinned = u && u.dataset.cc !== pinned ? u.dataset.cc : null;
   show(pinned);
+  filter();
 });
 select(selected);
 </script>

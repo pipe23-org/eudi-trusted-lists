@@ -26,6 +26,24 @@ LABELS = {
     "MDL": "mDL providers",
     "REGISTRARS_REGISTERS": "Registrars and registers",
 }
+DEFINITIONS = {
+    "WALLET": "Organisations that provide a wallet and answer for it.",
+    "PID": "Issuers of a person's official identity data.",
+    "WRPAC": (
+        "Certificate authorities that issue access certificates to relying parties,"
+        " the parties that ask a wallet for data."
+    ),
+    "WRPRC": (
+        "Issuers of registration certificates, which state what a relying party"
+        " registered to ask for."
+    ),
+    "PUB_EAA": "Public bodies that issue attestations from a register they are responsible for.",
+    "MDL": "Issuers of mobile driving licences.",
+    "REGISTRARS_REGISTERS": (
+        "The national bodies that keep the list of relying parties in a member state,"
+        " and those lists."
+    ),
+}
 MAP_CODES = {"EL": "GR", "UK": "GB"}
 
 
@@ -307,7 +325,7 @@ def tabs(lists: list[Listed]) -> str:
 
 def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
     """One row per certificate of each service of each entry of each list."""
-    rows = []
+    rows: list[tuple[list[str], str]] = []
     for listed in lists:
         for entry in listed.entries:
             country = str(entry["country"])
@@ -325,7 +343,6 @@ def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
                     )
                     cells = [
                         names.get(map_code(country), country),
-                        listed.label,
                         str(entry["name"]),
                         str(details["name"]),
                         str(details["type"]),
@@ -335,15 +352,15 @@ def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
                         state,
                     ]
                     rows.append(
-                        "<tr>"
-                        + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells)
-                        + "</tr>"
+                        (
+                            cells,
+                            f'<tr data-list="{listed.name}" data-cc="{map_code(country)}">'
+                            + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells)
+                            + "</tr>",
+                        )
                     )
-    if not rows:
-        return "<p>No list has an entry.</p>"
     headings = (
         "Country",
-        "List",
         "Organisation",
         "Service",
         "Service type",
@@ -353,10 +370,10 @@ def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
         "Certificate state",
     )
     return (
-        '<div class="scroll"><table><thead><tr>'
+        '<p id="no-entries" class="sub"></p><div class="scroll"><table id="entries"><thead><tr>'
         + "".join(f"<th>{heading}</th>" for heading in headings)
         + "</tr></thead><tbody>"
-        + "".join(sorted(rows))
+        + "".join(row for _, row in sorted(rows))
         + "</tbody></table></div>"
     )
 
@@ -381,7 +398,8 @@ def events(lists: list[Listed]) -> str:
             items.append(
                 (
                     path.name[:18],
-                    f"<li><b>{stored_time(path)}</b> {html.escape(listed.label)}: {heading}"
+                    f'<li data-list="{listed.name}"><b>{stored_time(path)}</b> '
+                    f"{html.escape(listed.label)}: {heading}"
                     + "".join(f"<span>{code_text(line)}</span>" for line in lines)
                     + "</li>",
                 )
@@ -441,7 +459,10 @@ def facts(listed: Listed, checked: str) -> str:
         ("Last checked", html.escape(checked)),
     ]
     body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
-    return f'<h3>{html.escape(listed.label)}</h3><table class="facts">{body}</table>'
+    return (
+        f'<div data-list="{listed.name}"><h3>{html.escape(listed.label)}</h3>'
+        f'<table class="facts">{body}</table></div>'
+    )
 
 
 def certificate_rows(found: dict[Certificate, list[str]]) -> str:
@@ -540,6 +561,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
         "lists": {
             listed.name: {
                 "label": listed.label,
+                "definition": DEFINITIONS[listed.name],
                 "state": state_text(listed),
                 "countries": countries(listed),
             }
