@@ -56,6 +56,8 @@ A comment names each recorded value that changed, then the contents of a new lis
 
 The `nightly` workflow runs at 04:41, 10:41, 16:41 and 22:41 UTC. It commits `state.json`, `checks.jsonl` and any new file under `archive/` every run, with the summary line as the commit message.
 
+After the check the `nightly` workflow builds the page, and deploys it to GitHub Pages while the repository variable `DEPLOY_PAGES` is `true`.
+
 The `chains` workflow runs at 05:11 UTC. It runs the unit tests and `chains.py`, then commits `chains.json` with `<date>: chains recorded` as the commit message. The two workflows have one concurrency group, so one runs at a time.
 
 ## Signing certificate

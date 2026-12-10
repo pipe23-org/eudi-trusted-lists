@@ -59,3 +59,27 @@ jobs:
             { echo "## $(head -n 1 "$report")"; tail -n +2 "$report"; } > comment.md
             gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           done
+
+      - name: Build the page
+        if: ${{ !cancelled() }}
+        run: python3 page.py
+
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !cancelled() && vars.DEPLOY_PAGES == 'true' }}
+        with:
+          path: site
+
+  # Publishing is off until the repository variable DEPLOY_PAGES is "true".
+  deploy:
+    needs: watch
+    if: ${{ vars.DEPLOY_PAGES == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
