@@ -340,7 +340,7 @@ def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
         "Certificate state",
     )
     return (
-        '<p id="no-entries" class="sub"></p><div class="scroll"><table id="entries"><thead><tr>'
+        '<p id="no-entries" class="sub"></p><div class="scroll"><table id="entries-table"><thead><tr>'
         + "".join(f"<th>{heading}</th>" for heading in headings)
         + "</tr></thead><tbody>"
         + "".join(row for _, row in sorted(rows))
