@@ -1,8 +1,77 @@
+import base64
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 import check
 
 HASH = "a" * 64
+ADDRESS = "https://trust.example/lists/wrprc-providers.json"
+OTHER_ADDRESS = "https://trust.example/lists/pid-providers.json"
+CERTIFICATE_A = "f45ad729da07698c45b72dae8273a9e105585830214e978d6614f56ac93ca1b6"
+CERTIFICATE_B = "684de513bbf4d61010bc032d000a21c303ab0a6baedd281747634fa4d3457e8b"
+CERTIFICATE_C = "20c84cbf4cc2b981d6a705b441a65261da6ad20f643b3d2d70143fd5db732edf"
+SIGNED_AT = 1796824892
+SIGNED = "2026-12-09T14:01:32Z"
+EARLIER_AT = 1796824839
+EARLIER = "2026-12-09T14:00:39Z"
+
+
+def encoded(value: object) -> bytes:
+    """One JWS segment: the value as JSON in unpadded base64url."""
+    return base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b"=")
+
+
+def pointer(address: str, certificates: list[bytes]) -> dict[str, object]:
+    """A pointer to one address naming the given certificates."""
+    return {
+        "LoTELocation": address,
+        "ServiceDigitalIdentities": [
+            {
+                "X509Certificates": [
+                    {"val": base64.b64encode(value).decode()} for value in certificates
+                ]
+            }
+        ],
+    }
+
+
+def entity(
+    country: str, name: str, uri: str = "https://example.test"
+) -> dict[str, object]:
+    """One trusted entity with the given country, name and information address."""
+    return {
+        "TrustedEntityInformation": {
+            "TEName": [{"lang": "en", "value": name}],
+            "TEAddress": {"TEPostalAddress": [{"lang": "en", "Country": country}]},
+            "TEInformationURI": uri,
+        }
+    }
+
+
+def list_file(
+    certificate: bytes = b"cert-a",
+    iat: int = SIGNED_AT,
+    sequence: int = 1,
+    issued: str = "2026-12-07T11:08:12Z",
+    next_update: str = "2027-06-02T11:08:12Z",
+    pointers: list[dict[str, object]] | None = None,
+    entities: list[dict[str, object]] | None = None,
+) -> bytes:
+    """A list file body with the given header and payload values."""
+    header = {"x5c": [base64.b64encode(certificate).decode()], "iat": iat}
+    information: dict[str, object] = {
+        "LoTESequenceNumber": sequence,
+        "ListIssueDateTime": issued,
+        "NextUpdate": next_update,
+    }
+    if pointers is not None:
+        information["PointersToOtherLoTE"] = pointers
+    payload: dict[str, object] = {"ListAndSchemeInformation": information}
+    if entities is not None:
+        payload["TrustedEntitiesList"] = entities
+    return b".".join([encoded(header), encoded({"LoTE": payload}), b"signature"])
 
 
 class CompareTest(unittest.TestCase):
@@ -120,6 +189,28 @@ class CompareTest(unittest.TestCase):
         outcome = check.compare(previous, observed, "2026-11-23")
         self.assertEqual(outcome.summary, "2026-11-23: PID changed, MDL changed")
 
+    def test_file_lines_follow_the_recorded_values(self) -> None:
+        previous = {"PID": {"published": "200 true", "address": "200 u", "list": "403"}}
+        observed = {
+            "PID": {
+                "published": "200 true",
+                "address": "200 u",
+                "list": f"200 2 {HASH}",
+            }
+        }
+        outcome = check.compare(
+            previous,
+            observed,
+            "2026-11-23",
+            {"PID": ["- sequence: was `1`, now `2`", "- payload: unchanged"]},
+        )
+        self.assertEqual(
+            outcome.reports["PID"],
+            f"PID: changed\n\n- list: was `403`, now `200 2 {HASH}`\n"
+            "- sequence: was `1`, now `2`\n"
+            "- payload: unchanged\n",
+        )
+
 
 class RetryTest(unittest.TestCase):
     def test_gives_up_after_three_attempts(self) -> None:
@@ -158,14 +249,19 @@ class ObserveTest(unittest.TestCase):
                 return check.Response(200, b"true")
             if url.endswith("/hyperlink/CODE"):
                 return check.Response(200, b'{"url": "https://trust.example/pid.json"}')
-            return check.Response(200, b"{}")
+            return check.Response(200, b"{}", (("Etag", '"7"'),))
 
-        values, file = check.observe_list("PID", "CODE", fetch, lambda s: None)
+        values, file = check.observe_list(
+            check.API, "PID", "CODE", fetch, lambda s: None
+        )
         self.assertEqual(
             values["list"],
             "200 2 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
         )
-        self.assertEqual(file, check.ListFile("https://trust.example/pid.json", b"{}"))
+        self.assertEqual(
+            file,
+            check.ListFile("https://trust.example/pid.json", b"{}", (("Etag", '"7"'),)),
+        )
 
     def test_no_list_file_on_403(self) -> None:
         def fetch(url: str) -> check.Response:
@@ -175,9 +271,56 @@ class ObserveTest(unittest.TestCase):
                 return check.Response(200, b'{"url": "https://trust.example/pid.json"}')
             return check.Response(403, b"Forbidden")
 
-        values, file = check.observe_list("PID", "CODE", fetch, lambda s: None)
+        values, file = check.observe_list(
+            check.API, "PID", "CODE", fetch, lambda s: None
+        )
         self.assertEqual(values["list"], "403")
         self.assertIsNone(file)
+
+    def test_the_acceptance_api_is_asked_about_the_acceptance_list(self) -> None:
+        calls: list[str] = []
+        api, list_type, code = check.LISTS["ACCEPTANCE_WRPRC"]
+
+        def fetch(url: str) -> check.Response:
+            calls.append(url)
+            return check.Response(403, b"Forbidden")
+
+        check.observe_list(api, list_type, code, fetch, lambda s: None)
+        self.assertEqual(
+            calls,
+            [
+                (
+                    "https://acceptance.eidas.ec.europa.eu/efda/api/v2"
+                    "/wallet/lists-of-trusted-entities/checkIfListIsPublished/WRPRC"
+                ),
+                (
+                    "https://acceptance.eidas.ec.europa.eu/efda/api/v2"
+                    "/hyperlink/WALLET_WRPRC_PROVIDERS_LIST_URL"
+                ),
+            ],
+        )
+
+
+class ListsTest(unittest.TestCase):
+    def test_the_production_wrprc_list(self) -> None:
+        self.assertEqual(
+            check.LISTS["WRPRC"],
+            (
+                "https://eidas.ec.europa.eu/efda/api/v2",
+                "WRPRC",
+                "WALLET_WRPRC_PROVIDERS_LIST_URL",
+            ),
+        )
+
+    def test_the_acceptance_wrprc_list(self) -> None:
+        self.assertEqual(
+            check.LISTS["ACCEPTANCE_WRPRC"],
+            (
+                "https://acceptance.eidas.ec.europa.eu/efda/api/v2",
+                "WRPRC",
+                "WALLET_WRPRC_PROVIDERS_LIST_URL",
+            ),
+        )
 
 
 class ArchiveTest(unittest.TestCase):
@@ -247,6 +390,315 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(
             check.archive_path("PID", "https://trust.example/", "2026-12-06T135653Z"),
             "archive/PID/2026-12-06T135653Z-list",
+        )
+
+
+class HeadersTest(unittest.TestCase):
+    def test_one_line_per_header_in_the_order_received(self) -> None:
+        headers = (
+            ("Content-Type", "application/json"),
+            ("Last-Modified", "Tue, 09 Dec 2026 14:01:32 GMT"),
+            ("Etag", '"3f6a"'),
+        )
+        self.assertEqual(
+            check.headers_text(headers),
+            "Content-Type: application/json\n"
+            "Last-Modified: Tue, 09 Dec 2026 14:01:32 GMT\n"
+            'Etag: "3f6a"\n',
+        )
+
+    def test_no_header_is_an_empty_file(self) -> None:
+        self.assertEqual(check.headers_text(()), "")
+
+
+class PreviousFileTest(unittest.TestCase):
+    def test_the_newest_file_name_is_the_previous_file(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            directory = Path(name)
+            (directory / "2026-12-06T135653Z-wrprc-providers.json").write_bytes(b"old")
+            (directory / "2026-12-10T010722Z-wrprc-providers.json").write_bytes(b"new")
+            self.assertEqual(check.previous_body(directory), b"new")
+
+    def test_a_headers_file_is_not_the_previous_file(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            directory = Path(name)
+            (directory / "2026-12-06T135653Z-wrprc-providers.json").write_bytes(b"old")
+            (directory / "2026-12-10T010722Z-wrprc-providers.json.headers").write_text(
+                'Etag: "7"\n'
+            )
+            self.assertEqual(check.previous_body(directory), b"old")
+
+    def test_an_empty_directory_has_no_previous_file(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            self.assertIsNone(check.previous_body(Path(name)))
+
+    def test_a_directory_that_does_not_exist_has_no_previous_file(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            self.assertIsNone(check.previous_body(Path(name) / "WRPRC"))
+
+
+class FirstFileTest(unittest.TestCase):
+    def test_every_value_of_the_file(self) -> None:
+        self.assertEqual(
+            check.contents_lines(list_file(sequence=4), None, ADDRESS),
+            [
+                "- sequence: `4`",
+                "- issued: `2026-12-07T11:08:12Z`",
+                "- next update: `2027-06-02T11:08:12Z`",
+                f"- signed: `{SIGNED}`",
+                f"- signing certificate: `{CERTIFICATE_A}`",
+            ],
+        )
+
+    def test_one_line_per_entity(self) -> None:
+        body = list_file(
+            entities=[entity("DE", "Bundesdruckerei GmbH"), entity("FI", "DVV")]
+        )
+        self.assertEqual(
+            check.contents_lines(body, None, ADDRESS)[5:],
+            ["- entity: `DE Bundesdruckerei GmbH`", "- entity: `FI DVV`"],
+        )
+
+    def test_a_file_without_entities_states_no_entity(self) -> None:
+        self.assertEqual(len(check.contents_lines(list_file(), None, ADDRESS)), 5)
+
+    def test_a_file_with_an_empty_entity_list_states_no_entity(self) -> None:
+        lines = check.contents_lines(list_file(entities=[]), None, ADDRESS)
+        self.assertEqual(len(lines), 5)
+
+    def test_a_previous_file_that_is_not_a_list_is_no_previous_file(self) -> None:
+        lines = check.contents_lines(
+            list_file(), b"<Error>Access Denied</Error>", ADDRESS
+        )
+        self.assertEqual(lines[0], "- sequence: `1`")
+        self.assertEqual(len(lines), 5)
+
+
+class NotAListTest(unittest.TestCase):
+    def test_a_body_that_is_not_a_jws(self) -> None:
+        self.assertEqual(
+            check.contents_lines(b"<Error>Access Denied</Error>", None, ADDRESS),
+            ["- file: not a list of trusted entities"],
+        )
+
+    def test_a_payload_without_a_lote(self) -> None:
+        body = b".".join(
+            [encoded({"alg": "RS512"}), encoded({"keys": []}), b"signature"]
+        )
+        self.assertEqual(
+            check.contents_lines(body, None, ADDRESS),
+            ["- file: not a list of trusted entities"],
+        )
+
+    def test_a_segment_that_is_not_json(self) -> None:
+        body = b".".join([encoded({"alg": "RS512"}), b"bm90IGpzb24", b"signature"])
+        self.assertEqual(
+            check.contents_lines(body, None, ADDRESS),
+            ["- file: not a list of trusted entities"],
+        )
+
+
+class EntityNameTest(unittest.TestCase):
+    def test_the_english_value(self) -> None:
+        information: dict[str, object] = {
+            "TEName": [
+                {"lang": "fi", "value": "Digi- ja väestötietovirasto"},
+                {"lang": "en", "value": "Digital and Population Data Services Agency"},
+            ]
+        }
+        self.assertEqual(
+            check.entity_name(information),
+            "Digital and Population Data Services Agency",
+        )
+
+    def test_the_first_value_when_there_is_no_english_one(self) -> None:
+        information: dict[str, object] = {
+            "TEName": [
+                {"lang": "fi", "value": "Digi- ja väestötietovirasto"},
+                {"lang": "sv", "value": "Myndigheten för digitalisering"},
+            ]
+        }
+        self.assertEqual(check.entity_name(information), "Digi- ja väestötietovirasto")
+
+
+class ChangedFileTest(unittest.TestCase):
+    def test_sequence_and_times(self) -> None:
+        before = list_file()
+        after = list_file(
+            sequence=2,
+            issued="2026-12-09T11:08:12Z",
+            next_update="2027-06-04T11:08:12Z",
+        )
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [
+                "- sequence: was `1`, now `2`",
+                "- issued: was `2026-12-07T11:08:12Z`, now `2026-12-09T11:08:12Z`",
+                "- next update: was `2027-06-02T11:08:12Z`, now `2027-06-04T11:08:12Z`",
+            ],
+        )
+
+    def test_the_signing_certificate(self) -> None:
+        before = list_file(certificate=b"cert-a")
+        after = list_file(certificate=b"cert-b", sequence=2)
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [
+                "- sequence: was `1`, now `2`",
+                f"- signing certificate: was `{CERTIFICATE_A}`, now `{CERTIFICATE_B}`",
+            ],
+        )
+
+    def test_a_re_signed_file_states_that_the_payload_is_unchanged(self) -> None:
+        before = list_file(certificate=b"cert-a", iat=EARLIER_AT)
+        after = list_file(certificate=b"cert-b", iat=SIGNED_AT)
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [
+                f"- signed: was `{EARLIER}`, now `{SIGNED}`",
+                f"- signing certificate: was `{CERTIFICATE_A}`, now `{CERTIFICATE_B}`",
+                "- payload: unchanged",
+            ],
+        )
+
+    def test_a_pointer_certificate_added(self) -> None:
+        before = list_file(pointers=[pointer(ADDRESS, [b"cert-a"])])
+        after = list_file(pointers=[pointer(ADDRESS, [b"cert-a", b"cert-b"])])
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [f"- pointer certificate added: `{CERTIFICATE_B}`"],
+        )
+
+    def test_a_pointer_certificate_removed(self) -> None:
+        before = list_file(pointers=[pointer(ADDRESS, [b"cert-a", b"cert-b"])])
+        after = list_file(pointers=[pointer(ADDRESS, [b"cert-a"])])
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [f"- pointer certificate removed: `{CERTIFICATE_B}`"],
+        )
+
+    def test_a_pointer_to_another_address_is_not_compared(self) -> None:
+        before = list_file(pointers=[pointer(OTHER_ADDRESS, [b"cert-a"])])
+        after = list_file(pointers=[pointer(OTHER_ADDRESS, [b"cert-c"])])
+        self.assertEqual(check.contents_lines(after, before, ADDRESS), [])
+
+    def test_an_entity_added(self) -> None:
+        before = list_file(entities=[entity("DE", "Bundesdruckerei GmbH")])
+        after = list_file(
+            entities=[entity("DE", "Bundesdruckerei GmbH"), entity("FI", "DVV")]
+        )
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            ["- entity added: `FI DVV`"],
+        )
+
+    def test_an_entity_removed(self) -> None:
+        before = list_file(
+            entities=[entity("DE", "Bundesdruckerei GmbH"), entity("FI", "DVV")]
+        )
+        after = list_file(entities=[entity("DE", "Bundesdruckerei GmbH")])
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            ["- entity removed: `FI DVV`"],
+        )
+
+    def test_an_entity_changed(self) -> None:
+        before = list_file(entities=[entity("FI", "DVV", uri="https://dvv.test/a")])
+        after = list_file(entities=[entity("FI", "DVV", uri="https://dvv.test/b")])
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            ["- entity changed: `FI DVV`"],
+        )
+
+    def test_the_order_of_the_entities_is_no_change(self) -> None:
+        before = list_file(
+            entities=[entity("DE", "Bundesdruckerei GmbH"), entity("FI", "DVV")]
+        )
+        after = list_file(
+            entities=[entity("FI", "DVV"), entity("DE", "Bundesdruckerei GmbH")]
+        )
+        self.assertEqual(check.contents_lines(after, before, ADDRESS), [])
+
+    def test_one_of_two_entities_with_the_same_name_changed(self) -> None:
+        before = list_file(
+            entities=[
+                entity("FI", "DVV", uri="https://dvv.test/a"),
+                entity("FI", "DVV", uri="https://dvv.test/b"),
+            ]
+        )
+        after = list_file(
+            entities=[
+                entity("FI", "DVV", uri="https://dvv.test/a"),
+                entity("FI", "DVV", uri="https://dvv.test/c"),
+            ]
+        )
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            ["- entity changed: `FI DVV`"],
+        )
+
+    def test_a_second_entity_with_the_same_name_added(self) -> None:
+        before = list_file(entities=[entity("FI", "DVV", uri="https://dvv.test/a")])
+        after = list_file(
+            entities=[
+                entity("FI", "DVV", uri="https://dvv.test/a"),
+                entity("FI", "DVV", uri="https://dvv.test/b"),
+            ]
+        )
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            ["- entity added: `FI DVV`"],
+        )
+
+
+class SigningCertificateTest(unittest.TestCase):
+    def test_the_certificate_the_previous_pointer_names(self) -> None:
+        before = list_file(
+            certificate=b"cert-a", pointers=[pointer(ADDRESS, [b"cert-a", b"cert-b"])]
+        )
+        after = list_file(
+            certificate=b"cert-b",
+            sequence=2,
+            pointers=[pointer(ADDRESS, [b"cert-a", b"cert-b"])],
+        )
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [
+                "- sequence: was `1`, now `2`",
+                f"- signing certificate: was `{CERTIFICATE_A}`, now `{CERTIFICATE_B}`",
+            ],
+        )
+
+    def test_a_certificate_the_previous_pointer_does_not_name(self) -> None:
+        before = list_file(
+            certificate=b"cert-a", pointers=[pointer(ADDRESS, [b"cert-a"])]
+        )
+        after = list_file(
+            certificate=b"cert-c", sequence=2, pointers=[pointer(ADDRESS, [b"cert-c"])]
+        )
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [
+                "- sequence: was `1`, now `2`",
+                f"- signing certificate: was `{CERTIFICATE_A}`, now `{CERTIFICATE_C}`",
+                f"- pointer certificate added: `{CERTIFICATE_C}`",
+                f"- pointer certificate removed: `{CERTIFICATE_A}`",
+                (
+                    "- signing certificate: absent from the certificates"
+                    " the previous file names for this address"
+                ),
+            ],
+        )
+
+    def test_a_previous_file_without_a_pointer_to_this_address(self) -> None:
+        before = list_file(certificate=b"cert-a")
+        after = list_file(certificate=b"cert-c", sequence=2)
+        self.assertEqual(
+            check.contents_lines(after, before, ADDRESS),
+            [
+                "- sequence: was `1`, now `2`",
+                f"- signing certificate: was `{CERTIFICATE_A}`, now `{CERTIFICATE_C}`",
+            ],
         )
 
 
