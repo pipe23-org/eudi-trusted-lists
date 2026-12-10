@@ -60,6 +60,8 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 #panel .svc b { display: block; font-weight: 600; }
 #panel .svc span { display: block; color: var(--ink-2); }
 #panel .none { color: var(--muted); }
+#panel .release { font: inherit; font-size: 13px; margin-top: 8px; padding: 4px 10px; border: 1px solid var(--rule);
+  border-radius: 6px; background: var(--plane); color: var(--ink-2); cursor: pointer; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 13px; width: 100%; }
 th, td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
@@ -217,7 +219,7 @@ function show(cc) {
   panel.replaceChildren();
   if (!cc) {
     outline.removeAttribute('href');
-    panel.append(el('p', 'Point at a country, or select one to keep it shown.', 'none'));
+    panel.append(el('p', 'Point at a country to see its entries. Select it to keep it shown.', 'none'));
     return;
   }
   outline.setAttribute('href', '#c-' + cc);
@@ -225,8 +227,8 @@ function show(cc) {
   const list = D.lists[selected];
   panel.append(el('h3', list.label));
   const entries = list.countries[cc];
-  if (!entries) { panel.append(el('p', 'No entry.', 'none')); return; }
-  for (const entry of entries) {
+  if (!entries) panel.append(el('p', 'No entry.', 'none'));
+  for (const entry of entries || []) {
     const box = el('div', null, 'svc');
     box.append(el('b', entry.name));
     for (const s of entry.services) {
@@ -235,6 +237,11 @@ function show(cc) {
         box.append(el('span', 'certificate ' + c.from + ' to ' + c.until + (c.expired ? ', expired' : '')));
     }
     panel.append(box);
+  }
+  if (cc === pinned) {
+    const release = el('button', 'Release ' + (D.names[cc] || cc), 'release');
+    release.addEventListener('click', () => { pinned = null; show(null); });
+    panel.append(release);
   }
 }
 
@@ -250,9 +257,11 @@ function select(name) {
 
 for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.list));
 const map = document.querySelector('.map');
+// A selected country stays shown until it is released. Pointing shows a country only while none is selected.
 map.addEventListener('pointerover', e => {
+  if (pinned || e.pointerType === 'touch') return;
   const u = e.target.closest('use[data-cc]');
-  if (u && e.pointerType !== 'touch') show(u.dataset.cc);
+  show(u ? u.dataset.cc : null);
 });
 map.addEventListener('pointerleave', () => show(pinned));
 map.addEventListener('click', e => {
