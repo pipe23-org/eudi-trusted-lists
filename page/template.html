@@ -32,7 +32,12 @@ a { color: inherit; }
 code { font-size: 15px; overflow-wrap: anywhere; }
 .sub { color: var(--ink-2); }
 .intro p { max-width: none; }
-.block { margin-top: 24px; padding: 14px; border: 1px solid var(--rule); border-radius: 8px; }
+.block { margin-top: 20px; }
+.reference { font-size: 16px; }
+.reference h2 { font-size: 20px; }
+.reference h3 { font-size: 16px; }
+.reference table, .reference ul.certs summary { font-size: 15px; }
+.reference code { font-size: 14px; }
 .block h3 { margin: 18px 0 6px; }
 .how { margin: 10px 0 0; color: var(--ink-2); font-size: 16px; max-width: none; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -90,17 +95,6 @@ authoritative record. The page is built from the source at
 <a href="https://github.com/pipe23-org/eudi-trusted-lists">github.com/pipe23-org/eudi-trusted-lists</a>, where
 corrections and contributions are welcome. It is provided as is, without warranty.</p>
 </aside>
-<div class="intro">
-<p>This page reads the European Commission's lists of trusted entities for the EUDI Wallet four times a day. Each
-tab of the map is one list and shows which countries have an entry on it.</p>
-<p>A listing records that a member state has notified the Commission of an organisation. Whether a wallet is
-available to the public in that country is outside what the lists record.</p>
-<p>Each change the check records in a list is in
-<a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/CHANGES.md">CHANGES.md</a>. The details of each list and of the
-certificates that sign them are under <a href="#signing">Signing certificates</a> and
-<a href="#lists">Lists</a>.</p>
-</div>
-
 <section class="block">
 <div class="tabs" role="tablist" aria-label="Lists">{{TABS}}</div>
 <p class="how">Click a country to see its entries. Click it again to clear.</p>
@@ -119,6 +113,19 @@ certificates that sign them are under <a href="#signing">Signing certificates</a
 {{ENTRIES}}
 </section>
 
+<h2 id="about">About this page</h2>
+<div class="intro">
+<p>This page reads the European Commission's lists of trusted entities for the EUDI Wallet four times a day. Each
+tab of the map is one list and shows which countries have an entry on it.</p>
+<p>A listing records that a member state has notified the Commission of an organisation. Whether a wallet is
+available to the public in that country is outside what the lists record.</p>
+<p>Each change the check records in a list is in
+<a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/CHANGES.md">CHANGES.md</a>. The details of each list and of the
+certificates that sign them are under <a href="#signing">Signing certificates</a> and
+<a href="#lists">Lists</a>.</p>
+</div>
+
+<div class="reference">
 <h2 id="signing">Signing certificates</h2>
 {{SIGNING}}
 
@@ -133,6 +140,7 @@ page are derived from the lists. The Commission's own pages for the lists are on
 <a href="https://eidas.ec.europa.eu/efda/wallet">eIDAS Dashboard</a>.</p>
 <p>Country outlines and country names: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public
 domain.</p>
+</div>
 </main>
 
 <script id="data" type="application/json">{{DATA}}</script>
