@@ -439,6 +439,17 @@ def chain_facts(record: dict[str, object], names: dict[str, str]) -> str:
     """The facts table of one certificate's chain, or the line stating there is none."""
     if not record:
         return "<p>No chain is recorded.</p>"
+    body = "".join(
+        f"<tr><th>{key}</th><td>{value}</td></tr>"
+        for key, value in chain_rows(record, names)
+    )
+    return f'<table class="facts">{body}</table>'
+
+
+def chain_rows(
+    record: dict[str, object], names: dict[str, str]
+) -> list[tuple[str, str]]:
+    """One row per fact of one certificate's chain."""
     rows: list[tuple[str, str]] = []
     subject = record.get("subject")
     if isinstance(subject, str):
@@ -460,8 +471,7 @@ def chain_facts(record: dict[str, object], names: dict[str, str]) -> str:
     )
     rows += list_rows(check.mapping(record.get("list")), names)
     rows += revocation_rows(check.mapping(record.get("revocation")))
-    body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
-    return f'<table class="facts">{body}</table>'
+    return rows
 
 
 def address_link(address: str) -> str:
@@ -490,17 +500,22 @@ def certificate_drill(
     chains: dict[str, object],
     names: dict[str, str],
 ) -> str:
-    """What one row opens to: the certificate's SHA-256 and chain facts, and the entry's addresses."""
+    """The table one row opens to: the certificate's SHA-256, its chain and the entry's addresses."""
     sha256 = str(certificate.get("sha256", ""))
     record = check.mapping(check.mapping(chains.get("certificates")).get(sha256))
-    rows = "".join(
-        f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in address_rows(entry)
-    )
-    return (
-        f'<p class="sub">SHA-256 <code>{sha256}</code></p>{chain_facts(record, names)}'
-        if sha256
-        else "<p>The service has no certificate.</p>"
-    ) + (f'<table class="facts">{rows}</table>' if rows else "")
+    rows: list[tuple[str, str]] = []
+    if not sha256:
+        rows.append(("Certificate", "The service has no certificate."))
+    else:
+        rows.append(("SHA-256", f"<code>{sha256}</code>"))
+        rows += (
+            chain_rows(record, names)
+            if record
+            else [("Chain", "No chain is recorded.")]
+        )
+    rows += address_rows(entry)
+    body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
+    return f'<table class="facts">{body}</table>'
 
 
 def recorded_sentence(chains: dict[str, object]) -> str:

@@ -292,20 +292,24 @@ class CertificateDrillTest(unittest.TestCase):
     def test_the_full_value_and_the_chain_of_a_recorded_certificate(self) -> None:
         rendered = page.certificate_drill({"sha256": FINGERPRINT}, ENTRY, CHAINS, NAMES)
         self.assertIn(
-            f'<p class="sub">SHA-256 <code>{FINGERPRINT}</code></p>', rendered
+            f"<tr><th>SHA-256</th><td><code>{FINGERPRINT}</code></td></tr>", rendered
         )
         self.assertIn("<th>Signature under the issuer</th>", rendered)
 
     def test_a_certificate_without_a_record(self) -> None:
         rendered = page.certificate_drill({"sha256": "ab" * 32}, ENTRY, CHAINS, NAMES)
-        self.assertIn("<p>No chain is recorded.</p>", rendered)
+        self.assertIn("<tr><th>Chain</th><td>No chain is recorded.</td></tr>", rendered)
 
     def test_a_service_without_a_certificate(self) -> None:
         rendered = page.certificate_drill({}, ENTRY, CHAINS, NAMES)
-        self.assertIn("<p>The service has no certificate.</p>", rendered)
+        self.assertIn(
+            "<tr><th>Certificate</th><td>The service has no certificate.</td></tr>",
+            rendered,
+        )
 
-    def test_the_addresses_of_the_entry(self) -> None:
+    def test_the_addresses_of_the_entry_are_rows_of_the_same_table(self) -> None:
         rendered = page.certificate_drill({"sha256": FINGERPRINT}, ENTRY, CHAINS, NAMES)
+        self.assertEqual(rendered.count("<table"), 1)
         self.assertIn("<th>Information address</th>", rendered)
 
 
