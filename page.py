@@ -483,21 +483,7 @@ def certificate_rows(found: dict[Certificate, list[str]]) -> str:
     )
 
 
-def chain(record: dict[str, object]) -> str:
-    """One recorded check of a signing certificate's chain."""
-    rows = "".join(
-        f"<tr><th>{html.escape(key)}</th><td>{html.escape(str(value))}</td></tr>"
-        for key, value in check.mapping(record.get("rows")).items()
-    )
-    checked = html.escape(str(record.get("checked", "")))
-    return (
-        f"<p>The chain of this certificate was checked by hand on {checked}. "
-        "The page build does not repeat the check.</p>"
-        f'<table class="facts">{rows}</table>'
-    )
-
-
-def signing(lists: list[Listed], chains: dict[str, object]) -> str:
+def signing(lists: list[Listed]) -> str:
     """The certificates that signed the lists and the certificates that may sign them."""
     signers: dict[Certificate, list[str]] = {}
     allowed: dict[Certificate, list[str]] = {}
@@ -517,10 +503,6 @@ def signing(lists: list[Listed], chains: dict[str, object]) -> str:
         "<h3>Certificates that signed the stored files</h3>",
         certificate_rows(signers),
     ]
-    for certificate in signers:
-        record = chains.get(certificate.fingerprint)
-        if isinstance(record, dict):
-            parts.append(chain(record))
     people = sum(1 for certificate in allowed if certificate.person)
     parts.append("<h3>Certificates that may sign</h3>")
     if allowed:
@@ -543,7 +525,6 @@ def build(root: Path, out: Path, now: datetime) -> None:
     records = (root / "checks.jsonl").read_text().splitlines()
     checked = str(json.loads(records[-1])["time"]) if records else ""
     basemap = check.mapping(json.loads((root / "page" / "basemap.json").read_text()))
-    chains = check.mapping(json.loads((root / "page" / "chains.json").read_text()))
     names = {
         code: str(check.mapping(country)["name"])
         for code, country in check.mapping(basemap["countries"]).items()
@@ -574,7 +555,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
         "{{ENTRIES}}": entries_table(lists, names),
         "{{EVENTS}}": events(lists),
         "{{FACTS}}": "".join(facts(listed, checked) for listed in lists),
-        "{{SIGNING}}": signing(lists, chains),
+        "{{SIGNING}}": signing(lists),
         "{{BUILT}}": built,
         # "<" is written as an escape so no list text can end or alter the script element.
         "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(

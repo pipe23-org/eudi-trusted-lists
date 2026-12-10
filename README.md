@@ -29,7 +29,6 @@ A second run with no change:
 - `archive/<list>/<time>-<file name>`: a list file as received, stored when the status is 200 and the `list` value differs from the previous run's. `<time>` is the UTC time of the run and `<file name>` is the last segment of the list address.
 - `archive/<list>/<time>-<file name>.headers`: the response headers of the request that fetched the file beside it, one `name: value` line per header, in the order received.
 - `page/template.html`, `page/basemap.json`: the page's template and its map of country outlines, from Natural Earth.
-- `page/chains.json`: for a signing certificate, by SHA-256, the record of a check of its chain made by hand. The page shows the record of each certificate that signed a stored file.
 - `site/`: the page as built, not committed.
 - `reports/`: one Markdown file per changed list, written by `check.py` and not committed.
 - The `list-change` issue: one comment per changed list, from the `nightly` workflow.
