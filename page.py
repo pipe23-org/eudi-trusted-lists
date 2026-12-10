@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 import check
 
+ALL = "ALL"
 LABELS = {
     "WALLET": "Wallet Providers",
     "PID": "PID Providers",
@@ -254,7 +255,18 @@ def countries(listed: Listed) -> dict[str, list[dict[str, object]]]:
     """The entries of one list by base map country code."""
     found: dict[str, list[dict[str, object]]] = {}
     for entry in listed.entries:
-        found.setdefault(map_code(str(entry["country"])), []).append(entry)
+        found.setdefault(map_code(str(entry["country"])), []).append(
+            {**entry, "list": listed.name, "label": listed.label}
+        )
+    return found
+
+
+def all_countries(lists: list[Listed]) -> dict[str, list[dict[str, object]]]:
+    """The entries of every list by base map country code."""
+    found: dict[str, list[dict[str, object]]] = {}
+    for listed in lists:
+        for code, entries in countries(listed).items():
+            found.setdefault(code, []).extend(entries)
     return found
 
 
@@ -303,11 +315,14 @@ def map_svg(basemap: dict[str, object], listed: set[str]) -> str:
 
 
 def tabs(lists: list[Listed]) -> str:
-    """One tab per list."""
-    return "".join(
-        f'<button role="tab" data-list="{listed.name}" aria-selected="false">'
-        f"{html.escape(listed.label)}</button>"
-        for listed in lists
+    """One tab for every list together, then one tab per list."""
+    return (
+        f'<button role="tab" data-list="{ALL}" aria-selected="false">All</button>'
+        + "".join(
+            f'<button role="tab" data-list="{listed.name}" aria-selected="false">'
+            f"{html.escape(listed.label)}</button>"
+            for listed in lists
+        )
     )
 
 
@@ -360,17 +375,20 @@ def entries_table(
             block = "".join(
                 f'<tr class="cert" id="{anchor}-{index + 1}" {attributes}>'
                 '<td><button aria-expanded="false" aria-label="Details"></button></td>'
-                + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells)
+                + f"<td>{html.escape(cells[0])}</td>"
+                f'<td class="col-list">{html.escape(listed.label)}</td>'
+                + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells[1:])
                 + f'</tr><tr class="drill" {attributes}><td></td>'
-                f'<td colspan="{len(HEADINGS)}">'
+                f'<td colspan="{len(HEADINGS) + 1}">'
                 f"{certificate_drill(certificate, entry, chains, names)}</td></tr>"
                 for index, (cells, certificate) in enumerate(rows)
             )
             blocks.append((rows[0][0], block))
     return (
         '<p id="no-entries" class="sub"></p><div class="scroll"><table id="entries-table"><thead><tr>'
-        "<th></th>"
-        + "".join(f"<th>{heading}</th>" for heading in HEADINGS)
+        f"<th></th><th>{HEADINGS[0]}</th>"
+        '<th class="col-list">List</th>'
+        + "".join(f"<th>{heading}</th>" for heading in HEADINGS[1:])
         + "</tr></thead><tbody>"
         + "".join(block for _, block in sorted(blocks))
         + "</tbody></table></div>"
@@ -583,6 +601,14 @@ def build(root: Path, out: Path, now: datetime) -> None:
     data = {
         "names": names,
         "lists": {
+            ALL: {
+                "label": "All lists",
+                "definition": "",
+                "cite": None,
+                "countries": all_countries(lists),
+            }
+        }
+        | {
             listed.name: {
                 "label": listed.label,
                 "definition": DEFINITIONS[listed.name],

@@ -87,6 +87,8 @@ ul.certs li { margin-bottom: 4px; }
 ul.certs summary { cursor: pointer; font-size: 15px; }
 ul.certs details table { width: auto; margin: 6px 0 14px 16px; }
 tr[hidden] { display: none !important; }
+.col-list { display: none; }
+table.all .col-list { display: table-cell; }
 tr.cert { cursor: pointer; }
 tr.cert button { all: unset; cursor: pointer; display: inline-block; width: 1em; color: var(--ink-2); }
 tr.cert button::before { content: "\25B8"; }
@@ -120,8 +122,8 @@ corrections and contributions are welcome. It is provided as is, without warrant
   <div class="card">
     {{MAP}}
     <ul class="legend">
-      <li><i style="background:var(--on)"></i>Member state with an entry on the selected list</li>
-      <li><i style="background:var(--eu)"></i>EU member state with no entry on it</li>
+      <li><i style="background:var(--on)"></i>Member state with an entry</li>
+      <li><i style="background:var(--eu)"></i>EU member state with no entry</li>
     </ul>
   </div>
   <aside class="card"><div id="panel" aria-live="polite"></div></aside>
@@ -170,7 +172,7 @@ function show(cc) {
   const list = D.lists[selected];
   if (cc) panel.append(el('h2', D.names[cc] || cc));
   panel.append(el('h3', list.label));
-  panel.append(el('p', list.definition, 'def'));
+  if (list.definition) panel.append(el('p', list.definition, 'def'));
   if (list.cite) {
     const mark = el('sup');
     const link = el('a', '[' + list.cite + ']');
@@ -197,14 +199,16 @@ function show(cc) {
     const box = el('div', null, 'svc');
     const name = el('b');
     const link = el('a', entry.name);
-    link.href = '#' + selected.toLowerCase() + '-' + entry.anchor;
+    const anchor = entry.list.toLowerCase() + '-' + entry.anchor;
+    link.href = '#' + anchor;
     link.addEventListener('click', e => {
       e.preventDefault();
-      const row = document.querySelector('tr[data-entry="' + selected.toLowerCase() + '-' + entry.anchor + '"]');
+      const row = document.querySelector('tr[data-entry="' + anchor + '"]');
       if (row) row.scrollIntoView({behavior: 'smooth', block: 'center'});
     });
     name.append(link);
     box.append(name);
+    if (selected === 'ALL') box.append(el('span', entry.label));
     for (const s of entry.services) {
       box.append(el('span', s.name + (s.type ? ' (' + s.type + ')' : '')));
       for (const c of s.certificates)
@@ -214,17 +218,20 @@ function show(cc) {
   }
 }
 
-// The entries table shows the selected list, and the selected country when there is one.
+// The entries table shows the selected list, or every list, and the selected country when there is one.
 function filter() {
+  const all = selected === 'ALL';
   for (const node of document.querySelectorAll('main [data-list]:not(button)'))
-    node.hidden = node.dataset.list !== selected || (node.dataset.cc && pinned && node.dataset.cc !== pinned);
+    node.hidden = (!all && node.dataset.list !== selected) || (node.dataset.cc && pinned && node.dataset.cc !== pinned);
   const table = document.getElementById('entries-table');
+  table.classList.toggle('all', all);
   const shown = [...table.tBodies[0].rows].some(row => !row.hidden);
   table.hidden = !shown;
   document.getElementById('entries').textContent = 'Entries: ' + D.lists[selected].label
     + (pinned ? ', ' + (D.names[pinned] || pinned) : '');
   document.getElementById('no-entries').textContent = shown ? ''
-    : 'No entries' + (pinned ? ' for ' + (D.names[pinned] || pinned) : '') + ' on the list of ' + D.lists[selected].label + '.';
+    : 'No entries' + (pinned ? ' for ' + (D.names[pinned] || pinned) : '')
+      + (all ? ' on any list.' : ' on the list of ' + D.lists[selected].label + '.');
 }
 
 function select(name) {

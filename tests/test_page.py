@@ -337,5 +337,26 @@ class ReferencesTest(unittest.TestCase):
             self.assertIsNotNone(page.citation_number(name))
 
 
+class AllTabTest(unittest.TestCase):
+    def test_the_first_tab_is_every_list_together(self) -> None:
+        self.assertTrue(
+            page.tabs([listed([ENTRY])]).startswith(
+                '<button role="tab" data-list="ALL" aria-selected="false">All</button>'
+            )
+        )
+
+    def test_the_entries_of_two_lists_under_one_country(self) -> None:
+        first, second = listed([ENTRY]), listed([ENTRY])
+        second.name, second.label = "WALLET", "Wallet Providers"
+        found = page.all_countries([first, second])
+        self.assertEqual([entry["list"] for entry in found["PT"]], ["PID", "WALLET"])
+
+    def test_the_list_column_of_a_certificate_row(self) -> None:
+        self.assertIn(
+            '<td class="col-list">PID providers</td>',
+            page.entries_table([listed([ENTRY])], NAMES, CHAINS),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
