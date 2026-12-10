@@ -73,3 +73,7 @@ You should not rely on this code.
 - Of the acceptance host only the WRPRC list is checked.
 - A list published at an address the dashboard API does not name is not seen.
 - The signatures of a list file, of a trusted list and of an OCSP answer are not verified.
+
+## License
+
+Apache-2.0
