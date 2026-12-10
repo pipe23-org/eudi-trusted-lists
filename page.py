@@ -22,18 +22,18 @@ LABELS = {
     "PID": "PID Providers",
     "WRPAC": "WRPAC Providers",
     "WRPRC": "WRPRC Providers",
+    "REGISTRARS_REGISTERS": "Registrars & Registers",
     "PUB_EAA": "Pub-EAA Providers",
     "MDL": "mDL Providers",
-    "REGISTRARS_REGISTERS": "Registrars & Registers",
 }
 DEFINITIONS = {
     "WALLET": "Organisations that provide a wallet.",
     "PID": "Issuers of a person's official identity data.",
     "WRPAC": "Certificate authorities that issue access certificates to relying parties.",
     "WRPRC": "Issuers of relying party registration certificates.",
+    "REGISTRARS_REGISTERS": "National registers of relying parties and their registrars.",
     "PUB_EAA": "Public bodies that issue attestations.",
     "MDL": "Issuers of mobile driving licences.",
-    "REGISTRARS_REGISTERS": "National registers of relying parties and their registrars.",
 }
 EUR_LEX = "https://eur-lex.europa.eu/eli/reg_impl"
 WALLET_ACT = (
@@ -49,6 +49,7 @@ CITED = {
     "PID": WALLET_ACT,
     "WRPAC": RELYING_ACT,
     "WRPRC": RELYING_ACT,
+    "REGISTRARS_REGISTERS": RELYING_ACT,
     "PUB_EAA": (
         "Implementing Regulation (EU) 2025/1569, Article 6",
         f"{EUR_LEX}/2025/1569/oj#art_6",
@@ -57,7 +58,6 @@ CITED = {
         "European Commission, eIDAS Dashboard, Mobile driving license Providers",
         "https://eidas.ec.europa.eu/efda/wallet/lists-of-trusted-entities/mdl-providers",
     ),
-    "REGISTRARS_REGISTERS": RELYING_ACT,
 }
 MAP_CODES = {"EL": "GR", "UK": "GB"}
 HEADINGS = (
@@ -577,8 +577,8 @@ def build(root: Path, out: Path, now: datetime) -> None:
     }
     lists = [
         read_listed(name, root, state, built)
-        for name, (api, _, _) in check.LISTS.items()
-        if api == check.API
+        for name in LABELS
+        if check.LISTS[name][0] == check.API
     ]
     data = {
         "names": names,
