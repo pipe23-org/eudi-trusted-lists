@@ -5,6 +5,7 @@ state.json and checks.jsonl, stores each new list file under archive/, and
 writes reports/ when a list changed.
 """
 
+import base64
 import hashlib
 import json
 import socket
@@ -19,14 +20,25 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 API = "https://eidas.ec.europa.eu/efda/api/v2"
+ACCEPTANCE_API = "https://acceptance.eidas.ec.europa.eu/efda/api/v2"
 USER_AGENT = "eudi-trusted-lists-check"
 LISTS = {
-    "WALLET": "WALLET_WALLET_PROVIDERS_LIST_URL",
-    "PID": "WALLET_PID_PROVIDERS_LIST_URL",
-    "WRPAC": "WALLET_WRPAC_PROVIDERS_LIST_URL",
-    "PUB_EAA": "WALLET_PUB_EAA_PROVIDERS_LIST_URL",
-    "MDL": "WALLET_MDL_PROVIDERS_LIST_URL",
-    "REGISTRARS_REGISTERS": "WALLET_REGISTRARS_REGISTERS_LIST_URL",
+    "WALLET": (API, "WALLET", "WALLET_WALLET_PROVIDERS_LIST_URL"),
+    "PID": (API, "PID", "WALLET_PID_PROVIDERS_LIST_URL"),
+    "WRPAC": (API, "WRPAC", "WALLET_WRPAC_PROVIDERS_LIST_URL"),
+    "WRPRC": (API, "WRPRC", "WALLET_WRPRC_PROVIDERS_LIST_URL"),
+    "PUB_EAA": (API, "PUB_EAA", "WALLET_PUB_EAA_PROVIDERS_LIST_URL"),
+    "MDL": (API, "MDL", "WALLET_MDL_PROVIDERS_LIST_URL"),
+    "REGISTRARS_REGISTERS": (
+        API,
+        "REGISTRARS_REGISTERS",
+        "WALLET_REGISTRARS_REGISTERS_LIST_URL",
+    ),
+    "ACCEPTANCE_WRPRC": (
+        ACCEPTANCE_API,
+        "WRPRC",
+        "WALLET_WRPRC_PROVIDERS_LIST_URL",
+    ),
 }
 ATTEMPTS = 3
 PAUSE_SECONDS = 10
@@ -39,6 +51,7 @@ State = dict[str, dict[str, str]]
 class Response:
     status: int
     body: bytes
+    headers: tuple[tuple[str, str], ...] = ()
 
 
 Fetch = Callable[[str], Response]
@@ -48,6 +61,26 @@ Fetch = Callable[[str], Response]
 class ListFile:
     address: str
     body: bytes
+    headers: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class Entity:
+    country: str
+    name: str
+    content: str
+
+
+@dataclass
+class Contents:
+    payload: bytes
+    sequence: str
+    issued: str
+    next_update: str
+    signed: str
+    certificate: str
+    pointers: dict[str, list[str]]
+    entities: list[Entity]
 
 
 @dataclass
@@ -62,9 +95,11 @@ def fetch_url(url: str) -> Response:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
-            return Response(response.status, response.read())
+            return Response(
+                response.status, response.read(), tuple(response.headers.items())
+            )
     except urllib.error.HTTPError as error:
-        return Response(error.code, error.read())
+        return Response(error.code, error.read(), tuple(error.headers.items()))
 
 
 def describe_failure(error: Exception) -> str:
@@ -102,13 +137,228 @@ def text(body: bytes) -> str:
     return " ".join(body.decode("utf-8", "replace").split())[:BODY_LIMIT]
 
 
+def headers_text(headers: tuple[tuple[str, str], ...]) -> str:
+    """One `name: value` line per response header, in the order received."""
+    return "".join(f"{name}: {value}\n" for name, value in headers)
+
+
+def mapping(value: object) -> dict[str, object]:
+    """The value as a JSON object, empty when it is not one."""
+    return value if isinstance(value, dict) else {}
+
+
+def array(value: object) -> list[object]:
+    """The value as a JSON array, empty when it is not one."""
+    return value if isinstance(value, list) else []
+
+
+def segment(part: bytes) -> bytes:
+    """The bytes of one base64url JWS segment."""
+    return base64.urlsafe_b64decode(part + b"=" * (-len(part) % 4))
+
+
+def fingerprint(certificate: str) -> str:
+    """Lowercase hex SHA-256 of the DER bytes of one base64 certificate."""
+    return hashlib.sha256(base64.b64decode(certificate)).hexdigest()
+
+
+def canonical(value: object) -> str:
+    """The value as JSON with its object keys sorted."""
+    return json.dumps(value, sort_keys=True, ensure_ascii=False)
+
+
+def entity_name(information: dict[str, object]) -> str:
+    """The `en` value of TEName, else its first value."""
+    first = ""
+    for entry in array(information.get("TEName")):
+        value = mapping(entry).get("value")
+        if not isinstance(value, str):
+            continue
+        if mapping(entry).get("lang") == "en":
+            return value
+        first = first or value
+    return first
+
+
+def entity_country(information: dict[str, object]) -> str:
+    """The first Country in TEPostalAddress."""
+    address = mapping(information.get("TEAddress"))
+    for entry in array(address.get("TEPostalAddress")):
+        country = mapping(entry).get("Country")
+        if isinstance(country, str):
+            return country
+    return ""
+
+
+def read_pointers(pointers: list[object]) -> dict[str, list[str]]:
+    """The certificates each pointer names, by the address it points to."""
+    found: dict[str, list[str]] = {}
+    for pointer in pointers:
+        location = mapping(pointer).get("LoTELocation")
+        if not isinstance(location, str):
+            continue
+        certificates = found.setdefault(location, [])
+        identities = array(mapping(pointer).get("ServiceDigitalIdentities"))
+        for identity in identities:
+            for certificate in array(mapping(identity).get("X509Certificates")):
+                value = mapping(certificate).get("val")
+                if isinstance(value, str):
+                    certificates.append(fingerprint(value))
+    return found
+
+
+def read_entities(records: list[object]) -> list[Entity]:
+    """The country, the name and the content of each entity of a list file."""
+    entities: list[Entity] = []
+    for record in records:
+        information = mapping(mapping(record).get("TrustedEntityInformation"))
+        entities.append(
+            Entity(
+                country=entity_country(information),
+                name=entity_name(information),
+                content=canonical(record),
+            )
+        )
+    return entities
+
+
+def read_contents(body: bytes) -> Contents | None:
+    """The values one list file states; None when it is not a JWS with a LoTE payload."""
+    parts = body.strip().split(b".")
+    if len(parts) != 3:
+        return None
+    try:
+        header = mapping(json.loads(segment(parts[0])))
+        payload = segment(parts[1])
+        lote = mapping(mapping(json.loads(payload)).get("LoTE"))
+        if not lote:
+            return None
+        information = mapping(lote.get("ListAndSchemeInformation"))
+        chain = array(header.get("x5c"))
+        signing = chain[0] if chain else None
+        timestamp = header.get("iat")
+        return Contents(
+            payload=payload,
+            sequence=str(information.get("LoTESequenceNumber", "")),
+            issued=str(information.get("ListIssueDateTime", "")),
+            next_update=str(information.get("NextUpdate", "")),
+            signed=(
+                datetime.fromtimestamp(timestamp, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+                if isinstance(timestamp, int)
+                else ""
+            ),
+            certificate=fingerprint(signing) if isinstance(signing, str) else "",
+            pointers=read_pointers(array(information.get("PointersToOtherLoTE"))),
+            entities=read_entities(array(lote.get("TrustedEntitiesList"))),
+        )
+    except ValueError:
+        return None
+
+
+def entity_text(entity: Entity) -> str:
+    """One entity as its country and its name."""
+    return f"{entity.country} {entity.name}"
+
+
+def pointer_lines(before: list[str], after: list[str]) -> list[str]:
+    """The certificates added to and removed from the pointer to one address."""
+    lines = [
+        f"- pointer certificate added: `{certificate}`"
+        for certificate in after
+        if certificate not in before
+    ]
+    return lines + [
+        f"- pointer certificate removed: `{certificate}`"
+        for certificate in before
+        if certificate not in after
+    ]
+
+
+def entity_lines(before: list[Entity], after: list[Entity]) -> list[str]:
+    """The entities added, the entities removed and the entities changed."""
+    unmatched = list(before)
+    added: list[str] = []
+    changed: list[str] = []
+    for entity in after:
+        if entity in unmatched:
+            unmatched.remove(entity)
+            continue
+        key = (entity.country, entity.name)
+        match = next(
+            (other for other in unmatched if (other.country, other.name) == key), None
+        )
+        if match is None:
+            added.append(f"- entity added: `{entity_text(entity)}`")
+        else:
+            unmatched.remove(match)
+            changed.append(f"- entity changed: `{entity_text(entity)}`")
+    removed = [f"- entity removed: `{entity_text(entity)}`" for entity in unmatched]
+    return added + removed + changed
+
+
+def contents_lines(body: bytes, previous: bytes | None, address: str) -> list[str]:
+    """The report lines of one new list file, against the file stored before it."""
+    contents = read_contents(body)
+    if contents is None:
+        return ["- file: not a list of trusted entities"]
+    before = read_contents(previous) if previous is not None else None
+    if before is None:
+        return [
+            f"- sequence: `{contents.sequence}`",
+            f"- issued: `{contents.issued}`",
+            f"- next update: `{contents.next_update}`",
+            f"- signed: `{contents.signed}`",
+            f"- signing certificate: `{contents.certificate}`",
+        ] + [f"- entity: `{entity_text(entity)}`" for entity in contents.entities]
+    lines = [
+        f"- {key}: was `{was}`, now `{now}`"
+        for key, was, now in (
+            ("sequence", before.sequence, contents.sequence),
+            ("issued", before.issued, contents.issued),
+            ("next update", before.next_update, contents.next_update),
+            ("signed", before.signed, contents.signed),
+            ("signing certificate", before.certificate, contents.certificate),
+        )
+        if was != now
+    ]
+    lines += pointer_lines(
+        before.pointers.get(address, []), contents.pointers.get(address, [])
+    )
+    lines += entity_lines(before.entities, contents.entities)
+    if before.payload == contents.payload:
+        lines.append("- payload: unchanged")
+    named = before.pointers.get(address)
+    if named is not None and contents.certificate not in named:
+        lines.append(
+            "- signing certificate: absent from the certificates"
+            " the previous file names for this address"
+        )
+    return lines
+
+
+def previous_body(directory: Path) -> bytes | None:
+    """The body of the newest file stored for one list, by file name."""
+    stored = [
+        path
+        for path in directory.glob("*")
+        if path.is_file() and path.suffix != ".headers"
+    ]
+    if not stored:
+        return None
+    return max(stored, key=lambda path: path.name).read_bytes()
+
+
 def observe_list(
-    list_type: str, code: str, fetch: Fetch, sleep: Callable[[float], None] = time.sleep
+    api: str,
+    list_type: str,
+    code: str,
+    fetch: Fetch,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[dict[str, str], ListFile | None]:
     """The three recorded values of one list, and the list file on a 200."""
     published = fetch_with_retry(
         fetch,
-        f"{API}/wallet/lists-of-trusted-entities/checkIfListIsPublished/{list_type}",
+        f"{api}/wallet/lists-of-trusted-entities/checkIfListIsPublished/{list_type}",
         sleep,
     )
     if isinstance(published, str):
@@ -116,7 +366,7 @@ def observe_list(
     else:
         published_value = f"{published.status} {text(published.body)}"
 
-    hyperlink = fetch_with_retry(fetch, f"{API}/hyperlink/{code}", sleep)
+    hyperlink = fetch_with_retry(fetch, f"{api}/hyperlink/{code}", sleep)
     address = ""
     if isinstance(hyperlink, str):
         address_value = hyperlink
@@ -138,7 +388,7 @@ def observe_list(
             list_value = body
         elif body.status == 200:
             list_value = f"200 {len(body.body)} {hashlib.sha256(body.body).hexdigest()}"
-            file = ListFile(address, body.body)
+            file = ListFile(address, body.body, body.headers)
         else:
             list_value = str(body.status)
     values = {
@@ -155,8 +405,8 @@ def observe(
     """The recorded values of every list, and the list file of each list that gave one."""
     state: State = {}
     files: dict[str, ListFile] = {}
-    for name, code in LISTS.items():
-        state[name], file = observe_list(name, code, fetch, sleep)
+    for name, (api, list_type, code) in LISTS.items():
+        state[name], file = observe_list(api, list_type, code, fetch, sleep)
         if file is not None:
             files[name] = file
     return state, files
@@ -180,9 +430,15 @@ def archive_path(name: str, address: str, time: str) -> str:
     return f"archive/{name}/{time}-{filename}"
 
 
-def compare(previous: State | None, observed: State, date: str) -> Outcome:
+def compare(
+    previous: State | None,
+    observed: State,
+    date: str,
+    contents: dict[str, list[str]] | None = None,
+) -> Outcome:
     """New state, one report per changed list, and the summary line."""
     previous = previous or {}
+    contents = contents or {}
     reports: dict[str, str] = {}
     for name, values in observed.items():
         before = previous.get(name)
@@ -196,6 +452,7 @@ def compare(previous: State | None, observed: State, date: str) -> Outcome:
             for key, value in values.items():
                 if before.get(key) != value:
                     lines.append(f"- {key}: was `{before.get(key)}`, now `{value}`")
+        lines += contents.get(name, [])
         reports[name] = "\n".join(lines) + "\n"
     if reports:
         summary = f"{date}: " + ", ".join(f"{name} changed" for name in reports)
@@ -210,12 +467,20 @@ def main() -> int:
     previous = json.loads(state_path.read_text()) if state_path.exists() else None
     now = datetime.now(UTC)
     observed, files = observe(fetch_url)
-    outcome = compare(previous, observed, now.strftime("%Y-%m-%d"))
+    new = new_files(previous, observed, files)
+    contents = {
+        name: contents_lines(
+            file.body, previous_body(root / "archive" / name), file.address
+        )
+        for name, file in new.items()
+    }
+    outcome = compare(previous, observed, now.strftime("%Y-%m-%d"), contents)
 
-    for name, file in new_files(previous, observed, files).items():
+    for name, file in new.items():
         path = root / archive_path(name, file.address, now.strftime("%Y-%m-%dT%H%M%SZ"))
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(file.body)
+        path.with_name(path.name + ".headers").write_text(headers_text(file.headers))
 
     state_path.write_text(json.dumps(outcome.state, indent=2, sort_keys=True) + "\n")
     line = {
