@@ -81,6 +81,8 @@ class Page:
     issue: str
     chains: str
     dashboard: str
+    lists: str
+    entry: str
 
 
 PAGES = {
@@ -90,13 +92,21 @@ PAGES = {
         issue=f"{REPOSITORY}/issues/1",
         chains=f"{REPOSITORY}/blob/main/production/chains.json",
         dashboard="https://eidas.ec.europa.eu/efda/wallet",
+        lists="lists",
+        entry="an entry",
     ),
     "acceptance": Page(
         title="EUDI Wallet: trusted entities by country (test lists)",
-        note="This page shows the Commission's test lists. ",
+        note=(
+            "This page shows the Commission's test lists. The entries are test data and"
+            " say nothing about any member state. The real lists are on"
+            ' <a href="https://pipe23.org/eudi-trusted-lists/">the main page</a>. '
+        ),
         issue=f"{REPOSITORY}/issues?q=label%3Alist-change-acceptance",
         chains=f"{REPOSITORY}/blob/main/acceptance/chains.json",
         dashboard="https://acceptance.eidas.ec.europa.eu/efda/wallet",
+        lists="test lists",
+        entry="a test entry",
     ),
 }
 
@@ -623,9 +633,10 @@ def build(root: Path, environment: str, out: Path, now: datetime) -> None:
     lists = [read_listed(name, directory, state, built) for name in LABELS]
     data = {
         "names": names,
+        "test": page.lists != "lists",
         "lists": {
             ALL: {
-                "label": "All lists",
+                "label": f"All {page.lists}",
                 "definition": "",
                 "cite": None,
                 "countries": all_countries(lists),
@@ -648,6 +659,8 @@ def build(root: Path, environment: str, out: Path, now: datetime) -> None:
         "{{ISSUE}}": page.issue,
         "{{CHAINS}}": page.chains,
         "{{DASHBOARD}}": page.dashboard,
+        "{{LISTS}}": page.lists,
+        "{{AN_ENTRY}}": page.entry,
         "{{DEFS}}": defs(basemap),
         "{{CHECKED}}": checked_text(checked),
         "{{TABS}}": tabs(lists),
