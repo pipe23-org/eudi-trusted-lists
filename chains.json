@@ -1,0 +1,259 @@
+{
+  "recorded": "2026-12-10T04:06:35Z",
+  "certificates": {
+    "236103f03a8031ae8f47f9059bf8de38564cdbfebedde4a597d50f8980aa653b": {
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      }
+    },
+    "8a580993d9fe4304d1c533ce201a0938d722e2408d37951ef3fd5d061858a67d": {
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      }
+    },
+    "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18": {
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      }
+    },
+    "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474": {
+      "issuer": {
+        "cn": "Citizen CA",
+        "o": "Certipost N.V./S.A.",
+        "c": "BE",
+        "sha256": "15917c4cb74bb301c445a2e030cdd290918c80320381006927d22a43fd41ffd1",
+        "address": "http://certs.eid.belgium.be/citizen201803.crt"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "BE",
+        "sequence": "84",
+        "issued": "2026-10-20T15:00:00Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "authority key identifier",
+            "provider": "Certipost n.v./s.a.",
+            "service": "CN=Belgium Root CA4, C=BE",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2016-06-30T22:00:00Z"
+          }
+        ]
+      }
+    },
+    "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5": {
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      }
+    },
+    "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1": {
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      }
+    }
+  }
+}

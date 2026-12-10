@@ -179,6 +179,7 @@ def read_entries(records: list[object], built: str) -> list[dict[str, object]]:
             )
         entries.append(
             {
+                "anchor": f"entry-{len(entries) + 1}",
                 "country": check.entity_country(information),
                 "name": check.entity_name(information),
                 "services": services,
@@ -242,39 +243,9 @@ def countries(listed: Listed) -> dict[str, list[dict[str, object]]]:
     return found
 
 
-def state_text(listed: Listed) -> str:
-    """One sentence on the state of a list, shown under its tab."""
-    if listed.contents is None:
-        return f"{listed.label}: the address returns HTTP {listed.status}."
-    count = len(listed.entries)
-    places = len(countries(listed))
-    entries = (
-        "No entry."
-        if not count
-        else f"{count} {'entry' if count == 1 else 'entries'} in "
-        f"{places} {'country' if places == 1 else 'countries'}."
-    )
-    return (
-        f"{listed.label}: sequence {listed.contents.sequence}, "
-        f"issued {listed.contents.issued[:10]}. {entries}"
-    )
-
-
-def status(lists: list[Listed], checked: str) -> str:
-    """The sentences on the state of the lists at the last check."""
-    served = [listed for listed in lists if listed.contents is not None]
-    sentences = [
-        f"Lists last checked {checked[:10]} {checked[11:16]} UTC.",
-        f"{len(served)} of the {len(lists)} list addresses return a file.",
-    ]
-    if served and not any(listed.entries for listed in served):
-        sentences.append("No list has an entry.")
-    if lists and all(listed.published == "200 false" for listed in lists):
-        sentences.append(
-            'The Commission\'s eIDAS Dashboard answers "false" for each list when asked'
-            " whether the list is published."
-        )
-    return " ".join(sentences)
+def checked_text(checked: str) -> str:
+    """The time of the last check as `YYYY-MM-DD HH:MM UTC`."""
+    return f"{checked[:10]} {checked[11:16]} UTC" if checked else "never"
 
 
 def defs(basemap: dict[str, object]) -> str:
@@ -351,7 +322,9 @@ def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
                     rows.append(
                         (
                             cells,
-                            f'<tr data-list="{listed.name}" data-cc="{map_code(country)}">'
+                            f'<tr id="{listed.name.lower()}-{entry["anchor"]}-{len(rows) + 1}" '
+                            f'data-entry="{listed.name.lower()}-{entry["anchor"]}" '
+                            f'data-list="{listed.name}" data-cc="{map_code(country)}">'
                             + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells)
                             + "</tr>",
                         )
@@ -373,39 +346,6 @@ def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
         + "".join(row for _, row in sorted(rows))
         + "</tbody></table></div>"
     )
-
-
-def code_text(line: str) -> str:
-    """One report line as HTML, with its backquoted values as code."""
-    escaped = html.escape(line.removeprefix("- "))
-    return re.sub(r"`([^`]*)`", r"<code>\1</code>", escaped)
-
-
-def events(lists: list[Listed]) -> str:
-    """What each stored file changed against the file stored before it, newest first."""
-    items: list[tuple[str, str]] = []
-    for listed in lists:
-        previous: bytes | None = None
-        for path in listed.versions:
-            body = path.read_bytes()
-            lines = check.contents_lines(body, previous, listed.address)
-            heading = (
-                "first file retrieved" if previous is None else "new file retrieved"
-            )
-            items.append(
-                (
-                    path.name[:18],
-                    f"<li><details><summary><b>{stored_time(path)}</b> "
-                    f"{html.escape(listed.label)}: {heading}</summary>"
-                    + "".join(f"<span>{code_text(line)}</span>" for line in lines)
-                    + "</details></li>",
-                )
-            )
-            previous = body
-    if not items:
-        return "<p>No list file is stored.</p>"
-    ordered = sorted(items, key=lambda item: item[0], reverse=True)
-    return '<ul class="events">' + "".join(item for _, item in ordered) + "</ul>"
 
 
 def headers_value(path: Path, name: str) -> str:
@@ -457,33 +397,124 @@ def facts(listed: Listed, checked: str) -> str:
     ]
     body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
     return (
-        f'<div data-list="{listed.name}"><h3>{html.escape(listed.label)}</h3>'
+        f'<div id="list-{listed.name.lower()}" data-list="{listed.name}">'
+        f"<h3>{html.escape(listed.label)}</h3>"
         f'<table class="facts">{body}</table></div>'
     )
 
 
-def certificate_rows(found: dict[Certificate, list[str]]) -> str:
-    """One table row per certificate, with the lists it belongs to."""
-    rows = []
+def list_rows(
+    listing: dict[str, object], names: dict[str, str]
+) -> list[tuple[str, str]]:
+    """One row for the national trusted list, one per service that names the issuer, one for the EU list."""
+    reason = listing.get("reason")
+    if isinstance(reason, str):
+        return [("Trusted list", html.escape(reason))]
+    territory = str(listing.get("territory", ""))
+    country = names.get(map_code(territory), territory)
+    issued = str(listing.get("issued", ""))[:10]
+    rows = [
+        (
+            "Trusted list",
+            html.escape(
+                f"{country}, sequence {listing.get('sequence', '')}, issued {issued}"
+            ),
+        )
+    ]
+    for service in check.array(listing.get("services")):
+        details = check.mapping(service)
+        above = (
+            ", listed as the issuer of this issuer"
+            if details.get("matched") == "authority key identifier"
+            else ""
+        )
+        rows.append(
+            (
+                "Listed service",
+                html.escape(
+                    f"{details.get('service', '')}, {details.get('type', '')}, "
+                    f"{details.get('status', '')} "
+                    f"since {str(details.get('since', ''))[:10]}{above}"
+                ),
+            )
+        )
+    european = check.mapping(listing.get("european"))
+    rows.append(
+        (
+            "EU list of trusted lists",
+            html.escape(
+                f"sequence {european.get('sequence', '')}, "
+                f"issued {str(european.get('issued', ''))[:10]}"
+            ),
+        )
+    )
+    return rows
+
+
+def chain_facts(record: dict[str, object], names: dict[str, str]) -> str:
+    """The facts table of one certificate's chain, or the line stating there is none."""
+    if not record:
+        return "<p>No chain is recorded.</p>"
+    issuer = check.mapping(record.get("issuer"))
+    reason = issuer.get("reason")
+    rows: list[tuple[str, str]] = []
+    if isinstance(reason, str):
+        rows.append(("Issuer", html.escape(reason)))
+    else:
+        name = ", ".join(
+            str(issuer.get(key, "")) for key in ("cn", "o", "c") if issuer.get(key)
+        )
+        fingerprint = html.escape(str(issuer.get("sha256", "")))
+        rows.append(("Issuer", f"{html.escape(name)} <code>{fingerprint}</code>"))
+        address = html.escape(str(issuer.get("address", "")))
+        rows.append(("Issuer certificate from", f'<a href="{address}">{address}</a>'))
+    rows.append(
+        ("Signature under the issuer", html.escape(str(record.get("signature", ""))))
+    )
+    rows += list_rows(check.mapping(record.get("list")), names)
+    body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
+    return f'<table class="facts">{body}</table>'
+
+
+def certificate_details(
+    found: dict[Certificate, list[str]],
+    chains: dict[str, object],
+    names: dict[str, str],
+) -> str:
+    """One details element per certificate, with the lists it belongs to and its chain."""
+    recorded = check.mapping(chains.get("certificates"))
+    items = []
     for certificate, labels in found.items():
-        cells = [
-            f"<code>{certificate.fingerprint}</code>",
-            "natural person" if certificate.person else "organisation",
-            html.escape(certificate.issuer),
-            certificate.start,
-            certificate.end,
-            html.escape(", ".join(labels)),
-        ]
-        rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
+        summary = (
+            f'<code title="{certificate.fingerprint}">{certificate.fingerprint[:16]}…</code> '
+            f"{'natural person' if certificate.person else 'organisation'} · "
+            f"{html.escape(certificate.issuer)} · "
+            f"{certificate.start} to {certificate.end} · "
+            f"{html.escape(', '.join(labels))}"
+        )
+        record = check.mapping(recorded.get(certificate.fingerprint))
+        items.append(
+            f'<li id="cert-{certificate.fingerprint[:16]}"><details><summary>{summary}</summary>'
+            f'<p class="sub">SHA-256 <code>{certificate.fingerprint}</code></p>'
+            f"{chain_facts(record, names)}</details></li>"
+        )
+    return '<ul class="certs">' + "".join(items) + "</ul>"
+
+
+def recorded_sentence(chains: dict[str, object]) -> str:
+    """One sentence on when the chains were recorded and what is outside the record."""
+    recorded = str(chains.get("recorded", ""))
+    if not recorded:
+        return ""
     return (
-        '<div class="scroll"><table><thead><tr><th>SHA-256</th><th>Type</th><th>Issuer</th>'
-        "<th>From</th><th>Until</th><th>Lists</th></tr></thead><tbody>"
-        + "".join(rows)
-        + "</tbody></table></div>"
+        f"Chains recorded {recorded[:10]} {recorded[11:16]} UTC, with revocation and the"
+        " signatures on the trusted lists outside the record."
     )
 
 
-def signing(lists: list[Listed]) -> str:
+def signing(
+    lists: list[Listed], chains: dict[str, object], names: dict[str, str]
+) -> str:
     """The certificates that signed the lists and the certificates that may sign them."""
     signers: dict[Certificate, list[str]] = {}
     allowed: dict[Certificate, list[str]] = {}
@@ -499,9 +530,11 @@ def signing(lists: list[Listed]) -> str:
             without.append(listed.label)
     if not signers:
         return "<p>No list file is stored.</p>"
-    parts = [
+    sentence = recorded_sentence(chains)
+    parts = [f'<p class="sub">{sentence}</p>'] if sentence else []
+    parts += [
         "<h3>Certificates that signed the stored files</h3>",
-        certificate_rows(signers),
+        certificate_details(signers, chains, names),
     ]
     people = sum(1 for certificate in allowed if certificate.person)
     parts.append("<h3>Certificates that may sign</h3>")
@@ -512,7 +545,7 @@ def signing(lists: list[Listed]) -> str:
             f"{people} are certificates of natural persons. This page gives the fingerprint "
             "and the type of each certificate. The names are in the list files.</p>"
         )
-        parts.append(certificate_rows(allowed))
+        parts.append(certificate_details(allowed, chains, names))
     for label in without:
         parts.append(f"<p>The {html.escape(label)} list names no certificate.</p>")
     return "".join(parts)
@@ -525,6 +558,12 @@ def build(root: Path, out: Path, now: datetime) -> None:
     records = (root / "checks.jsonl").read_text().splitlines()
     checked = str(json.loads(records[-1])["time"]) if records else ""
     basemap = check.mapping(json.loads((root / "page" / "basemap.json").read_text()))
+    chains_path = root / "chains.json"
+    chains = (
+        check.mapping(json.loads(chains_path.read_text()))
+        if chains_path.exists()
+        else {}
+    )
     names = {
         code: str(check.mapping(country)["name"])
         for code, country in check.mapping(basemap["countries"]).items()
@@ -540,7 +579,6 @@ def build(root: Path, out: Path, now: datetime) -> None:
             listed.name: {
                 "label": listed.label,
                 "definition": DEFINITIONS[listed.name],
-                "state": state_text(listed),
                 "countries": countries(listed),
             }
             for listed in lists
@@ -549,14 +587,12 @@ def build(root: Path, out: Path, now: datetime) -> None:
     listed_codes = {code for listed in lists for code in countries(listed)}
     replacements = {
         "{{DEFS}}": defs(basemap),
-        "{{STATUS}}": status(lists, checked),
+        "{{CHECKED}}": checked_text(checked),
         "{{TABS}}": tabs(lists),
         "{{MAP}}": map_svg(basemap, listed_codes),
         "{{ENTRIES}}": entries_table(lists, names),
-        "{{EVENTS}}": events(lists),
         "{{FACTS}}": "".join(facts(listed, checked) for listed in lists),
-        "{{SIGNING}}": signing(lists),
-        "{{BUILT}}": built,
+        "{{SIGNING}}": signing(lists, chains, names),
         # "<" is written as an escape so no list text can end or alter the script element.
         "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
             "<", "\\u003c"

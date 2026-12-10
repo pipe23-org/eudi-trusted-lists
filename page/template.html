@@ -20,7 +20,11 @@
 body { margin: 0; background: var(--plane); color: var(--ink);
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 22px; margin: 0 0 12px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 4px; }
+.checked { color: var(--ink-2); margin: 0 0 16px; }
+.note { margin: 0 0 16px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--rule);
+  border-left: 3px solid var(--on); border-radius: 6px; }
+.note p { max-width: none; margin: 0; }
 h2 { font-size: 16px; margin: 40px 0 8px; }
 h3 { font-size: 14px; margin: 20px 0 6px; }
 p { margin: 0 0 10px; max-width: 70ch; }
@@ -33,7 +37,6 @@ code { font-size: 12px; overflow-wrap: anywhere; }
   border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
 .tabs button[aria-selected="true"] { border-color: var(--on); color: var(--ink); font-weight: 600; }
 .tabs button:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
-#state { margin: 8px 0 0; color: var(--ink-2); max-width: none; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch;
   margin-top: 10px; }
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
@@ -64,11 +67,10 @@ th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
 td.nw { white-space: nowrap; }
 .facts th { width: 200px; font-weight: 400; }
 .facts td { overflow-wrap: anywhere; }
-ul.events { margin: 0; padding: 0; list-style: none; max-width: 90ch; }
-ul.events li { margin-bottom: 4px; }
-ul.events summary { cursor: pointer; }
-ul.events details span { margin-left: 16px; }
-ul.events span { display: block; color: var(--ink-2); font-size: 13px; }
+ul.certs { margin: 0; padding: 0; list-style: none; }
+ul.certs li { margin-bottom: 4px; }
+ul.certs summary { cursor: pointer; font-size: 13px; }
+ul.certs details table { width: auto; margin: 6px 0 14px 16px; }
 @media (max-width: 800px) {
   .cols { grid-template-columns: 1fr; }
 }
@@ -78,21 +80,23 @@ ul.events span { display: block; color: var(--ink-2); font-size: 13px; }
 {{DEFS}}
 <main>
 <h1>EUDI Wallet: trusted entities by country</h1>
+<p class="checked">Last checked: {{CHECKED}}</p>
+<aside class="note">
+<p><strong>Note.</strong> This site is independent of the European Commission, and the Commission's lists are the
+authoritative record. The page is built from the source at
+<a href="https://github.com/pipe23-org/eudi-trusted-lists">github.com/pipe23-org/eudi-trusted-lists</a>, where
+corrections and contributions are welcome. It is provided as is, without warranty.</p>
+</aside>
 <div class="intro">
 <p>This page reads the European Commission's lists of trusted entities for the EUDI Wallet four times a day. Each
 tab of the map is one list and shows which countries have an entry on it.</p>
 <p>A listing records that a member state has notified the Commission of an organisation. Whether a wallet is
 available to the public in that country is outside what the lists record.</p>
-<p>This site is independent of the European Commission. The map and the tables are this site's reading of the
-lists, and the lists are the authoritative record.</p>
-<p class="sub">{{STATUS}} Built {{BUILT}}.</p>
+<p>Each change the check records in a list is in
+<a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/CHANGES.md">CHANGES.md</a>.</p>
 </div>
 
-<h2>Changes</h2>
-{{EVENTS}}
-
 <div class="tabs" role="tablist" aria-label="Lists">{{TABS}}</div>
-<p id="state" aria-live="polite"></p>
 <div class="cols">
   <div class="card">
     {{MAP}}
@@ -104,7 +108,7 @@ lists, and the lists are the authoritative record.</p>
   <aside class="card"><div id="panel" aria-live="polite"></div></aside>
 </div>
 
-<h2>Entries</h2>
+<h2 id="entries">Entries</h2>
 {{ENTRIES}}
 
 <h2 id="lists">Lists</h2>
@@ -113,7 +117,7 @@ lists, and the lists are the authoritative record.</p>
 <h2 id="signing">Signing certificates</h2>
 {{SIGNING}}
 
-<h2>Sources</h2>
+<h2 id="sources">Sources</h2>
 <p>List data: European Commission, the lists of trusted entities at the addresses under <a href="#lists">Lists</a>,
 reused under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> as the Commission's
 <a href="https://commission.europa.eu/legal-notice_en">legal notice</a> provides. The tables and the map on this
@@ -127,7 +131,6 @@ domain.</p>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
 const panel = document.getElementById('panel');
-const state = document.getElementById('state');
 const outline = document.querySelector('.map .outline');
 const tabs = [...document.querySelectorAll('.tabs button')];
 let pinned = null;
@@ -156,7 +159,16 @@ function show(cc) {
   if (!entries) panel.append(el('p', 'No entry.', 'none'));
   for (const entry of entries || []) {
     const box = el('div', null, 'svc');
-    box.append(el('b', entry.name));
+    const name = el('b');
+    const link = el('a', entry.name);
+    link.href = '#' + selected.toLowerCase() + '-' + entry.anchor;
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const row = document.querySelector('tr[data-entry="' + selected.toLowerCase() + '-' + entry.anchor + '"]');
+      if (row) row.scrollIntoView({behavior: 'smooth', block: 'center'});
+    });
+    name.append(link);
+    box.append(name);
     for (const s of entry.services) {
       box.append(el('span', s.name + (s.type ? ' (' + s.type + ')' : '')));
       for (const c of s.certificates)
@@ -181,7 +193,6 @@ function select(name) {
   selected = name;
   for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.list === name));
   const list = D.lists[name];
-  state.textContent = list.state;
   for (const use of document.querySelectorAll('.map use[data-cc]'))
     use.setAttribute('class', list.countries[use.dataset.cc] ? 'on' : use.dataset.base);
   show(pinned);
