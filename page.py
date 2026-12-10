@@ -536,9 +536,6 @@ def chain_rows(
 ) -> list[tuple[str, str]]:
     """One row per fact of one certificate's chain."""
     rows: list[tuple[str, str]] = []
-    subject = record.get("subject")
-    if isinstance(subject, str):
-        rows.append(("Subject", html.escape(subject)))
     issuer = check.mapping(record.get("issuer"))
     reason = issuer.get("reason")
     if isinstance(reason, str):

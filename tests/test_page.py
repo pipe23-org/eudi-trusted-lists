@@ -228,15 +228,10 @@ class RevocationRowsTest(unittest.TestCase):
 
 
 class ChainFactsTest(unittest.TestCase):
-    def test_the_subject_row(self) -> None:
-        self.assertIn(
-            "<tr><th>Subject</th><td>CN=A PID PROVIDER,O=A Provider,C=PT</td></tr>",
-            page.chain_facts(RECORD, NAMES),
-        )
-
-    def test_no_subject_row_for_a_record_without_a_subject(self) -> None:
-        record = {key: value for key, value in RECORD.items() if key != "subject"}
-        self.assertNotIn("<th>Subject</th>", page.chain_facts(record, NAMES))
+    def test_a_recorded_subject_is_not_shown(self) -> None:
+        rendered = page.chain_facts(RECORD, NAMES)
+        self.assertNotIn("Subject", rendered)
+        self.assertNotIn("A PID PROVIDER", rendered)
 
     def test_the_issuer_row(self) -> None:
         self.assertIn(
