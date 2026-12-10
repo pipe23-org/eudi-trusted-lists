@@ -1,0 +1,581 @@
+"""Usage: python3 page.py [OUT]
+
+Writes OUT/index.html (default site/index.html) from state.json, checks.jsonl
+and archive/. Needs the openssl command.
+"""
+
+import base64
+import hashlib
+import html
+import json
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+import check
+
+LABELS = {
+    "WALLET": "Wallet providers",
+    "PID": "PID providers",
+    "WRPAC": "WRPAC providers",
+    "WRPRC": "WRPRC providers",
+    "PUB_EAA": "Pub-EAA providers",
+    "MDL": "mDL providers",
+    "REGISTRARS_REGISTERS": "Registrars and registers",
+}
+MAP_CODES = {"EL": "GR", "UK": "GB"}
+
+
+@dataclass(frozen=True)
+class Certificate:
+    fingerprint: str
+    subject: str
+    issuer: str
+    start: str
+    end: str
+    person: bool
+
+
+@dataclass
+class Listed:
+    name: str
+    label: str
+    address: str
+    status: str
+    published: str
+    versions: list[Path]
+    scheme: str
+    contents: check.Contents | None
+    signer: Certificate | None
+    pointer: list[Certificate]
+    entries: list[dict[str, object]]
+
+
+def read_certificate(der: bytes) -> Certificate:
+    """The subject, issuer and period that openssl prints for one certificate."""
+    printed = subprocess.run(
+        [
+            "openssl",
+            "x509",
+            "-inform",
+            "DER",
+            "-noout",
+            "-subject",
+            "-issuer",
+            "-startdate",
+            "-enddate",
+            "-nameopt",
+            "RFC2253",
+            "-dateopt",
+            "iso_8601",
+        ],
+        input=der,
+        capture_output=True,
+        check=True,
+    ).stdout.decode("utf-8", "replace")
+    fields = dict(line.split("=", 1) for line in printed.splitlines() if "=" in line)
+    subject = fields.get("subject", "")
+    issuer = re.search(r"(?:^|,)CN=([^,]+)", fields.get("issuer", ""))
+    return Certificate(
+        fingerprint=hashlib.sha256(der).hexdigest(),
+        subject=subject,
+        issuer=issuer.group(1) if issuer else fields.get("issuer", ""),
+        start=fields.get("notBefore", "")[:10],
+        end=fields.get("notAfter", "")[:10],
+        person=re.search(r"(?:^|,)(?:GN|SN)=", subject) is not None,
+    )
+
+
+def stored(directory: Path) -> list[Path]:
+    """The list files stored for one list, oldest first."""
+    return sorted(
+        (
+            path
+            for path in directory.glob("*")
+            if path.is_file() and path.suffix != ".headers"
+        ),
+        key=lambda path: path.name,
+    )
+
+
+def stored_time(path: Path) -> str:
+    """The retrieval time in a stored file's name, as `YYYY-MM-DD HH:MM UTC`."""
+    stamp = path.name[:18]
+    return f"{stamp[:10]} {stamp[11:13]}:{stamp[13:15]} UTC"
+
+
+def english(values: object) -> str:
+    """The `en` value of a multilingual field, else its first value."""
+    first = ""
+    for entry in check.array(values):
+        value = check.mapping(entry).get("value")
+        if not isinstance(value, str):
+            continue
+        if check.mapping(entry).get("lang") == "en":
+            return value
+        first = first or value
+    return first
+
+
+def certificates(identity: object) -> list[Certificate]:
+    """The certificates of one digital identity."""
+    found: list[Certificate] = []
+    for certificate in check.array(check.mapping(identity).get("X509Certificates")):
+        value = check.mapping(certificate).get("val")
+        if isinstance(value, str):
+            found.append(read_certificate(base64.b64decode(value)))
+    return found
+
+
+def read_entries(records: list[object], built: str) -> list[dict[str, object]]:
+    """The country, name and services of each entry of a list file."""
+    entries: list[dict[str, object]] = []
+    for record in records:
+        information = check.mapping(
+            check.mapping(record).get("TrustedEntityInformation")
+        )
+        services: list[dict[str, object]] = []
+        for service in check.array(check.mapping(record).get("TrustedEntityServices")):
+            details = check.mapping(check.mapping(service).get("ServiceInformation"))
+            kind = str(details.get("ServiceTypeIdentifier", ""))
+            status = str(details.get("ServiceStatus", ""))
+            services.append(
+                {
+                    "name": english(details.get("ServiceName")),
+                    "type": kind.split("/SvcType/")[-1],
+                    "status": status.rsplit("/", 1)[-1],
+                    "certificates": [
+                        {
+                            "from": certificate.start,
+                            "until": certificate.end,
+                            "expired": certificate.end < built,
+                        }
+                        for certificate in certificates(
+                            details.get("ServiceDigitalIdentity")
+                        )
+                    ],
+                }
+            )
+        entries.append(
+            {
+                "country": check.entity_country(information),
+                "name": check.entity_name(information),
+                "services": services,
+            }
+        )
+    return entries
+
+
+def read_listed(name: str, root: Path, state: check.State, built: str) -> Listed:
+    """What the state and the newest stored file say about one list."""
+    values = state.get(name, {})
+    address = values.get("address", "").partition(" ")[2]
+    listed = Listed(
+        name=name,
+        label=LABELS[name],
+        address=address,
+        status=values.get("list", "not checked").split(" ")[0],
+        published=values.get("published", "not checked"),
+        versions=stored(root / "archive" / name),
+        scheme="",
+        contents=None,
+        signer=None,
+        pointer=[],
+        entries=[],
+    )
+    if not listed.versions:
+        return listed
+    body = listed.versions[-1].read_bytes()
+    listed.contents = check.read_contents(body)
+    if listed.contents is None:
+        return listed
+    parts = body.strip().split(b".")
+    header = check.mapping(json.loads(check.segment(parts[0])))
+    lote = check.mapping(check.mapping(json.loads(listed.contents.payload)).get("LoTE"))
+    information = check.mapping(lote.get("ListAndSchemeInformation"))
+    listed.scheme = english(information.get("SchemeName"))
+    chain = check.array(header.get("x5c"))
+    if chain and isinstance(chain[0], str):
+        listed.signer = read_certificate(base64.b64decode(chain[0]))
+    for pointer in check.array(information.get("PointersToOtherLoTE")):
+        if check.mapping(pointer).get("LoTELocation") != address:
+            continue
+        for identity in check.array(
+            check.mapping(pointer).get("ServiceDigitalIdentities")
+        ):
+            listed.pointer += certificates(identity)
+    listed.entries = read_entries(check.array(lote.get("TrustedEntitiesList")), built)
+    return listed
+
+
+def map_code(country: str) -> str:
+    """The base map's code for a country code a list states."""
+    return MAP_CODES.get(country, country)
+
+
+def countries(listed: Listed) -> dict[str, list[dict[str, object]]]:
+    """The entries of one list by base map country code."""
+    found: dict[str, list[dict[str, object]]] = {}
+    for entry in listed.entries:
+        found.setdefault(map_code(str(entry["country"])), []).append(entry)
+    return found
+
+
+def state_text(listed: Listed) -> str:
+    """One sentence on the state of a list, shown under its tab."""
+    if listed.contents is None:
+        return f"{listed.label}: the address returns HTTP {listed.status}."
+    count = len(listed.entries)
+    places = len(countries(listed))
+    entries = (
+        "No entry."
+        if not count
+        else f"{count} {'entry' if count == 1 else 'entries'} in "
+        f"{places} {'country' if places == 1 else 'countries'}."
+    )
+    return (
+        f"{listed.label}: sequence {listed.contents.sequence}, "
+        f"issued {listed.contents.issued[:10]}. {entries}"
+    )
+
+
+def note(lists: list[Listed]) -> str:
+    """The note at the top of the page."""
+    served = [listed for listed in lists if listed.contents is not None]
+    sentences = []
+    if served and not any(listed.entries for listed in served):
+        sentences.append("No list has an entry yet.")
+    if served:
+        first = min(stored_time(listed.versions[0]) for listed in served)
+        sentences.append(
+            f"This site first retrieved a list file on {first[:10]}. "
+            f"{len(served)} of the {len(lists)} list addresses return a file."
+        )
+    if lists and all(listed.published == "200 false" for listed in lists):
+        sentences.append(
+            'The Commission\'s eIDAS Dashboard answers "false" for each list when asked'
+            " whether the list is published."
+        )
+    return f"<p><strong>Note.</strong> {' '.join(sentences)}</p>"
+
+
+def defs(basemap: dict[str, object]) -> str:
+    """A hidden SVG that defines one path per country."""
+    shapes = check.mapping(basemap["countries"])
+    paths = "".join(
+        f'<path id="c-{code}" d="{check.mapping(country)["d"]}"/>'
+        for code, country in shapes.items()
+    )
+    return (
+        '<svg width="0" height="0" style="position:absolute" aria-hidden="true">'
+        f"<defs>{paths}</defs></svg>"
+    )
+
+
+def map_svg(basemap: dict[str, object], listed: set[str]) -> str:
+    """The map. A country is selectable when it is an EU member state or is listed."""
+    members = set(check.array(basemap["eu27"]))
+    layers: dict[str, list[str]] = {"ctx": [], "eu": []}
+    for code, country in check.mapping(basemap["countries"]).items():
+        base = "eu" if code in members else "ctx"
+        select = f' data-cc="{code}"' if code in members or code in listed else ""
+        title = html.escape(str(check.mapping(country)["name"]))
+        layers[base].append(
+            f'<use href="#c-{code}" class="{base}" data-base="{base}"{select}>'
+            f"<title>{title}</title></use>"
+        )
+    return (
+        f'<svg class="map" viewBox="0 0 {float(str(basemap["width"])):.0f} '
+        f'{float(str(basemap["height"])):.0f}" '
+        'role="img" aria-label="Map of Europe, countries coloured by the selected list">'
+        f"{''.join(layers['ctx'])}{''.join(layers['eu'])}"
+        '<use class="outline"/></svg>'
+    )
+
+
+def tabs(lists: list[Listed]) -> str:
+    """One tab per list."""
+    return "".join(
+        f'<button role="tab" data-list="{listed.name}" aria-selected="false">'
+        f"{html.escape(listed.label)}</button>"
+        for listed in lists
+    )
+
+
+def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
+    """One row per certificate of each service of each entry of each list."""
+    rows = []
+    for listed in lists:
+        for entry in listed.entries:
+            country = str(entry["country"])
+            for service in check.array(entry["services"]):
+                details = check.mapping(service)
+                periods = check.array(details["certificates"]) or [{}]
+                for period in periods:
+                    certificate = check.mapping(period)
+                    state = (
+                        ""
+                        if not certificate
+                        else "expired"
+                        if certificate["expired"]
+                        else "valid"
+                    )
+                    cells = [
+                        names.get(map_code(country), country),
+                        listed.label,
+                        str(entry["name"]),
+                        str(details["name"]),
+                        str(details["type"]),
+                        str(details["status"]),
+                        str(certificate.get("from", "")),
+                        str(certificate.get("until", "")),
+                        state,
+                    ]
+                    rows.append(
+                        "<tr>"
+                        + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells)
+                        + "</tr>"
+                    )
+    if not rows:
+        return "<p>No list has an entry.</p>"
+    headings = (
+        "Country",
+        "List",
+        "Organisation",
+        "Service",
+        "Service type",
+        "Status",
+        "Certificate from",
+        "Certificate until",
+        "Certificate state",
+    )
+    return (
+        '<div class="scroll"><table><thead><tr>'
+        + "".join(f"<th>{heading}</th>" for heading in headings)
+        + "</tr></thead><tbody>"
+        + "".join(sorted(rows))
+        + "</tbody></table></div>"
+    )
+
+
+def code_text(line: str) -> str:
+    """One report line as HTML, with its backquoted values as code."""
+    escaped = html.escape(line.removeprefix("- "))
+    return re.sub(r"`([^`]*)`", r"<code>\1</code>", escaped)
+
+
+def events(lists: list[Listed]) -> str:
+    """What each stored file changed against the file stored before it, newest first."""
+    items: list[tuple[str, str]] = []
+    for listed in lists:
+        previous: bytes | None = None
+        for path in listed.versions:
+            body = path.read_bytes()
+            lines = check.contents_lines(body, previous, listed.address)
+            heading = (
+                "first file retrieved" if previous is None else "new file retrieved"
+            )
+            items.append(
+                (
+                    path.name[:18],
+                    f"<li><b>{stored_time(path)}</b> {html.escape(listed.label)}: {heading}"
+                    + "".join(f"<span>{code_text(line)}</span>" for line in lines)
+                    + "</li>",
+                )
+            )
+            previous = body
+    if not items:
+        return "<p>No list file is stored.</p>"
+    ordered = sorted(items, key=lambda item: item[0], reverse=True)
+    return '<ul class="events">' + "".join(item for _, item in ordered) + "</ul>"
+
+
+def headers_value(path: Path, name: str) -> str:
+    """The value of one response header stored beside a list file."""
+    stored_headers = path.with_name(path.name + ".headers")
+    if not stored_headers.exists():
+        return ""
+    for line in stored_headers.read_text().splitlines():
+        key, _, value = line.partition(": ")
+        if key.lower() == name:
+            return value
+    return ""
+
+
+def facts(listed: Listed, checked: str) -> str:
+    """The table of facts about one list."""
+    rows: list[tuple[str, str]] = [
+        (
+            "Address",
+            f'<a href="{html.escape(listed.address)}">{html.escape(listed.address)}</a>',
+        )
+    ]
+    if listed.contents is None:
+        rows.append(("Response", f"HTTP {html.escape(listed.status)}"))
+    else:
+        newest = listed.versions[-1]
+        signer = listed.signer.subject if listed.signer else ""
+        rows += [
+            ("Scheme name", html.escape(listed.scheme)),
+            ("Sequence number", html.escape(listed.contents.sequence)),
+            ("Issued", html.escape(listed.contents.issued)),
+            ("Next update", html.escape(listed.contents.next_update)),
+            ("Signing time", html.escape(listed.contents.signed)),
+            ("Signer", html.escape(signer)),
+            ("Signature", "not verified by this site"),
+            ("Entries", str(len(listed.entries))),
+            ("SHA-256", hashlib.sha256(newest.read_bytes()).hexdigest()),
+        ]
+        modified = headers_value(newest, "last-modified")
+        if modified:
+            rows.append(("Last-Modified header", html.escape(modified)))
+        rows += [
+            ("This version first retrieved", stored_time(newest)),
+            ("Versions in the archive", str(len(listed.versions))),
+        ]
+    rows += [
+        ("Dashboard's publication check", html.escape(listed.published)),
+        ("Last checked", html.escape(checked)),
+    ]
+    body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
+    return f'<h3>{html.escape(listed.label)}</h3><table class="facts">{body}</table>'
+
+
+def certificate_rows(found: dict[Certificate, list[str]]) -> str:
+    """One table row per certificate, with the lists it belongs to."""
+    rows = []
+    for certificate, labels in found.items():
+        cells = [
+            f"<code>{certificate.fingerprint}</code>",
+            "natural person" if certificate.person else "organisation",
+            html.escape(certificate.issuer),
+            certificate.start,
+            certificate.end,
+            html.escape(", ".join(labels)),
+        ]
+        rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
+    return (
+        '<div class="scroll"><table><thead><tr><th>SHA-256</th><th>Type</th><th>Issuer</th>'
+        "<th>From</th><th>Until</th><th>Lists</th></tr></thead><tbody>"
+        + "".join(rows)
+        + "</tbody></table></div>"
+    )
+
+
+def chain(record: dict[str, object]) -> str:
+    """One recorded check of a signing certificate's chain."""
+    rows = "".join(
+        f"<tr><th>{html.escape(key)}</th><td>{html.escape(str(value))}</td></tr>"
+        for key, value in check.mapping(record.get("rows")).items()
+    )
+    checked = html.escape(str(record.get("checked", "")))
+    return (
+        f"<p>The chain of this certificate was checked by hand on {checked}. "
+        "The page build does not repeat the check.</p>"
+        f'<table class="facts">{rows}</table>'
+    )
+
+
+def signing(lists: list[Listed], chains: dict[str, object]) -> str:
+    """The certificates that signed the lists and the certificates that may sign them."""
+    signers: dict[Certificate, list[str]] = {}
+    allowed: dict[Certificate, list[str]] = {}
+    without: list[str] = []
+    for listed in lists:
+        if listed.contents is None:
+            continue
+        if listed.signer:
+            signers.setdefault(listed.signer, []).append(listed.label)
+        for certificate in listed.pointer:
+            allowed.setdefault(certificate, []).append(listed.label)
+        if not listed.pointer:
+            without.append(listed.label)
+    if not signers:
+        return "<p>No list file is stored.</p>"
+    parts = [
+        "<h3>Certificates that signed the stored files</h3>",
+        certificate_rows(signers),
+    ]
+    for certificate in signers:
+        record = chains.get(certificate.fingerprint)
+        if isinstance(record, dict):
+            parts.append(chain(record))
+    people = sum(1 for certificate in allowed if certificate.person)
+    parts.append("<h3>Certificates that may sign</h3>")
+    if allowed:
+        parts.append(
+            f"<p>The lists name {len(allowed)} certificates that may sign them. "
+            f"{len(allowed) - people} are certificates of an organisation. "
+            f"{people} are certificates of natural persons. This page gives the fingerprint "
+            "and the type of each certificate. The names are in the list files.</p>"
+        )
+        parts.append(certificate_rows(allowed))
+    for label in without:
+        parts.append(f"<p>The {html.escape(label)} list names no certificate.</p>")
+    return "".join(parts)
+
+
+def build(root: Path, out: Path, now: datetime) -> None:
+    """Write the page for the repository at `root` to `out`."""
+    built = now.strftime("%Y-%m-%d")
+    state: check.State = json.loads((root / "state.json").read_text())
+    records = (root / "checks.jsonl").read_text().splitlines()
+    checked = str(json.loads(records[-1])["time"]) if records else ""
+    basemap = check.mapping(json.loads((root / "page" / "basemap.json").read_text()))
+    chains = check.mapping(json.loads((root / "page" / "chains.json").read_text()))
+    names = {
+        code: str(check.mapping(country)["name"])
+        for code, country in check.mapping(basemap["countries"]).items()
+    }
+    lists = [
+        read_listed(name, root, state, built)
+        for name, (api, _, _) in check.LISTS.items()
+        if api == check.API
+    ]
+    data = {
+        "names": names,
+        "lists": {
+            listed.name: {
+                "label": listed.label,
+                "state": state_text(listed),
+                "countries": countries(listed),
+            }
+            for listed in lists
+        },
+    }
+    listed_codes = {code for listed in lists for code in countries(listed)}
+    replacements = {
+        "{{DEFS}}": defs(basemap),
+        "{{NOTE}}": note(lists),
+        "{{TABS}}": tabs(lists),
+        "{{MAP}}": map_svg(basemap, listed_codes),
+        "{{ENTRIES}}": entries_table(lists, names),
+        "{{EVENTS}}": events(lists),
+        "{{FACTS}}": "".join(facts(listed, checked) for listed in lists),
+        "{{SIGNING}}": signing(lists, chains),
+        "{{BUILT}}": built,
+        # "<" is written as an escape so no list text can end or alter the script element.
+        "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
+            "<", "\\u003c"
+        ),
+    }
+    page = (root / "page" / "template.html").read_text(encoding="utf-8")
+    for placeholder, value in replacements.items():
+        page = page.replace(placeholder, value)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "index.html").write_text(page, encoding="utf-8")
+
+
+def main() -> int:
+    root = Path(__file__).parent
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "site"
+    build(root, out, datetime.now(UTC))
+    print(out / "index.html")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
