@@ -60,7 +60,7 @@ code { font-size: 15px; overflow-wrap: anywhere; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px;
   vertical-align: -1px; }
 #panel { font-size: 17px; }
-#panel h2 { margin: 16px 0 6px; font-size: 19px; }
+#panel h2 { margin: 0 0 14px; font-size: 21px; }
 #panel h3 { margin: 0 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em;
   color: var(--ink-2); }
 #panel .svc { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--rule); }
@@ -68,6 +68,9 @@ code { font-size: 15px; overflow-wrap: anywhere; }
 #panel .svc span { display: block; color: var(--ink-2); }
 #panel .none { color: var(--muted); }
 #panel .def { color: var(--ink-2); }
+#panel .pick { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 3px 0; cursor: pointer;
+  border-bottom: 1px solid var(--rule); }
+#panel .pick:hover, #panel .pick:focus-visible { color: var(--on); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 16px; width: 100%; }
 th, td { text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
@@ -157,42 +160,45 @@ function el(tag, text, cls) {
   return node;
 }
 
-function entryBox(entry) {
-  const box = el('div', null, 'svc');
-  const name = el('b');
-  const link = el('a', entry.name);
-  link.href = '#' + selected.toLowerCase() + '-' + entry.anchor;
-  link.addEventListener('click', e => {
-    e.preventDefault();
-    const row = document.querySelector('tr[data-entry="' + selected.toLowerCase() + '-' + entry.anchor + '"]');
-    if (row) row.scrollIntoView({behavior: 'smooth', block: 'center'});
-  });
-  name.append(link);
-  box.append(name);
-  for (const s of entry.services) {
-    box.append(el('span', s.name + (s.type ? ' (' + s.type + ')' : '')));
-    for (const c of s.certificates)
-      box.append(el('span', 'certificate ' + c.from + ' to ' + c.until + (c.expired ? ', expired' : '')));
-  }
-  return box;
-}
-
-// The panel shows the entries of one country, or of every country when none is selected.
 function show(cc) {
   panel.replaceChildren();
   const list = D.lists[selected];
+  if (cc) panel.append(el('h2', D.names[cc] || cc));
   panel.append(el('h3', list.label));
   panel.append(el('p', list.definition, 'def'));
-  if (cc) outline.setAttribute('href', '#c-' + cc);
-  else outline.removeAttribute('href');
-  const codes = cc ? [cc]
-    : Object.keys(list.countries).sort((a, b) => (D.names[a] || a).localeCompare(D.names[b] || b));
-  if (!codes.length) panel.append(el('p', 'No entry.', 'none'));
-  for (const code of codes) {
-    panel.append(el('h2', D.names[code] || code));
-    const entries = list.countries[code];
-    if (!entries) panel.append(el('p', 'No entry.', 'none'));
-    for (const entry of entries || []) panel.append(entryBox(entry));
+  if (!cc) {
+    outline.removeAttribute('href');
+    const codes = Object.keys(list.countries).sort((a, b) => (D.names[a] || a).localeCompare(D.names[b] || b));
+    if (!codes.length) panel.append(el('p', 'No entry.', 'none'));
+    for (const code of codes) {
+      const n = list.countries[code].length;
+      const pick = el('button', (D.names[code] || code) + ' \u00b7 ' + n + (n === 1 ? ' entry' : ' entries'), 'pick');
+      pick.addEventListener('click', () => { pinned = code; show(pinned); filter(); });
+      panel.append(pick);
+    }
+    return;
+  }
+  outline.setAttribute('href', '#c-' + cc);
+  const entries = list.countries[cc];
+  if (!entries) panel.append(el('p', 'No entry.', 'none'));
+  for (const entry of entries || []) {
+    const box = el('div', null, 'svc');
+    const name = el('b');
+    const link = el('a', entry.name);
+    link.href = '#' + selected.toLowerCase() + '-' + entry.anchor;
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const row = document.querySelector('tr[data-entry="' + selected.toLowerCase() + '-' + entry.anchor + '"]');
+      if (row) row.scrollIntoView({behavior: 'smooth', block: 'center'});
+    });
+    name.append(link);
+    box.append(name);
+    for (const s of entry.services) {
+      box.append(el('span', s.name + (s.type ? ' (' + s.type + ')' : '')));
+      for (const c of s.certificates)
+        box.append(el('span', 'certificate ' + c.from + ' to ' + c.until + (c.expired ? ', expired' : '')));
+    }
+    panel.append(box);
   }
 }
 
