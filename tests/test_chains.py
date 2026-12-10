@@ -1,12 +1,20 @@
 import base64
+import hashlib
 import json
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import chains
 import check
 
 PERSON = b"certificate-of-a-natural-person"
+SEAL = b"certificate-of-an-organisation"
+UNKNOWN_SEAL = b"certificate-the-responder-does-not-know"
+SILENT_SEAL = b"certificate-whose-responder-is-silent"
+WITHOUT_RESPONDER = b"certificate-without-an-ocsp-responder"
+ENTRY_PERSON = b"entry-certificate-of-a-natural-person"
 WITHOUT_ADDRESS = b"certificate-without-a-ca-issuers-address"
 WITH_LDAP_ADDRESS = b"certificate-with-an-ldap-ca-issuers-address"
 CA = b"certificate-of-the-issuer"
@@ -17,6 +25,21 @@ PEM_BUNDLE = b"-----BEGIN PKCS7-----\npem-bundle\n-----END PKCS7-----\n"
 SKI = b"\x11\x22\x33\x44\x55"
 AKI = b"\x66\x77\x88\x99\x00"
 UNLISTED = b"\xaa\xbb\xcc\xdd\xee"
+GOOD = "https://ocsp.example/good"
+REVOKED = "https://ocsp.example/revoked"
+UNKNOWN = "https://ocsp.example/unknown"
+SILENT = "https://ocsp.example/silent"
+UPDATE = "Dec 10 05:06:40 2026 GMT"
+LIST_ADDRESS = "https://trust.example/lists/wallet-providers.json"
+ANSWERS = {
+    GOOD: f"certificate.pem: good\n\tThis Update: {UPDATE}\n",
+    REVOKED: (
+        f"certificate.pem: revoked\n\tThis Update: {UPDATE}\n"
+        "\tRevocation Time: Dec  1 00:00:00 2026 GMT\n"
+    ),
+    UNKNOWN: f"certificate.pem: unknown\n\tThis Update: {UPDATE}\n",
+    SILENT: "",
+}
 
 
 def hexadecimal(value: bytes) -> str:
@@ -42,17 +65,25 @@ def printed(
     subject: str,
     issuer: str,
     ca_issuers: str = "",
+    ocsp: str = "",
     ski: bytes = b"",
     aki: bytes = b"",
+    start: str = "2026-02-02 09:00:00Z",
+    end: str = "2027-02-02 09:00:00Z",
 ) -> str:
     """What openssl prints for one certificate with the given names and extensions."""
-    lines = [f"subject={subject}", f"issuer={issuer}"]
+    lines = [
+        f"subject={subject}",
+        f"issuer={issuer}",
+        f"notBefore={start}",
+        f"notAfter={end}",
+    ]
+    if ca_issuers or ocsp:
+        lines.append("Authority Information Access: ")
     if ca_issuers:
-        lines += [
-            "Authority Information Access: ",
-            f"    CA Issuers - URI:{ca_issuers}",
-            "    OCSP - URI:https://ocsp.example/",
-        ]
+        lines.append(f"    CA Issuers - URI:{ca_issuers}")
+    if ocsp:
+        lines.append(f"    OCSP - URI:{ocsp}")
     if ski:
         lines += ["X509v3 Subject Key Identifier: ", f"    {hexadecimal(ski)}"]
     if aki:
@@ -65,6 +96,36 @@ PRINTED = {
         "CN=ADA BYRON,GN=ADA,SN=BYRON,C=PT",
         "CN=CA G1,O=DigitalSign,C=PT",
         ca_issuers=ADDRESS,
+        ocsp=GOOD,
+    ),
+    SEAL: printed(
+        "CN=A SEAL,O=A Provider,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
+        ca_issuers=ADDRESS,
+        ocsp=REVOKED,
+    ),
+    UNKNOWN_SEAL: printed(
+        "CN=A SEAL,O=A Provider,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
+        ca_issuers=ADDRESS,
+        ocsp=UNKNOWN,
+    ),
+    SILENT_SEAL: printed(
+        "CN=A SEAL,O=A Provider,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
+        ca_issuers=ADDRESS,
+        ocsp=SILENT,
+    ),
+    WITHOUT_RESPONDER: printed(
+        "CN=A SEAL,O=A Provider,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
+        ca_issuers=ADDRESS,
+    ),
+    ENTRY_PERSON: printed(
+        "CN=ADA BYRON,GN=ADA,SN=BYRON,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
+        ca_issuers=ADDRESS,
+        ocsp=GOOD,
     ),
     WITHOUT_ADDRESS: printed("CN=A SEAL,C=PT", "CN=CA G1,O=DigitalSign,C=PT"),
     WITH_LDAP_ADDRESS: printed(
@@ -76,6 +137,51 @@ PRINTED = {
     OTHER: printed("CN=OTHER CA,O=Elsewhere,C=PT", "CN=ROOT,C=PT"),
 }
 BUNDLES = {BUNDLE: [OTHER, CA], PEM_BUNDLE: [OTHER, CA]}
+
+
+def encoded(value: object) -> bytes:
+    """One JWS segment: the value as JSON in unpadded base64url."""
+    return base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b"=")
+
+
+def list_file(signer: bytes, named: list[bytes], held: list[bytes]) -> bytes:
+    """A list file signed by one certificate, naming certificates in its own pointer and in one entry."""
+    header = {"x5c": [listed(signer)]}
+    payload = {
+        "LoTE": {
+            "ListAndSchemeInformation": {
+                "PointersToOtherLoTE": [
+                    {
+                        "LoTELocation": LIST_ADDRESS,
+                        "ServiceDigitalIdentities": [
+                            {
+                                "X509Certificates": [
+                                    {"val": listed(der)} for der in named
+                                ]
+                            }
+                        ],
+                    }
+                ]
+            },
+            "TrustedEntitiesList": [
+                {
+                    "TrustedEntityServices": [
+                        {
+                            "ServiceInformation": {
+                                "ServiceDigitalIdentity": {
+                                    "X509Certificates": [
+                                        {"val": listed(der)} for der in held
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
+            ],
+        }
+    }
+    return b".".join([encoded(header), encoded(payload), b"signature"])
+
 
 EUROPEAN = """<?xml version="1.0"?>
 <TrustServiceStatusList xmlns="http://uri.etsi.org/02231/v2#"
@@ -207,6 +313,9 @@ def openssl(verify: int = 0) -> chains.Openssl:
     def run(arguments: list[str], stdin: bytes) -> tuple[int, str]:
         if arguments[0] == "verify":
             return verify, ""
+        if arguments[0] == "ocsp":
+            answer = ANSWERS.get(arguments[arguments.index("-url") + 1], "")
+            return (0 if answer else 1), answer
         if arguments[0] == "pkcs7":
             if stdin not in BUNDLES:
                 return 1, ""
@@ -279,6 +388,73 @@ class SignatureTest(unittest.TestCase):
 
     def test_openssl_rejects_the_signature(self) -> None:
         self.assertEqual(chains.verified(PERSON, CA, openssl(verify=2)), "failed")
+
+
+class RevocationTest(unittest.TestCase):
+    def test_a_good_answer_and_its_update_time(self) -> None:
+        self.assertEqual(
+            chains.revocation(PERSON, CA, GOOD, openssl()),
+            {
+                "answer": "good",
+                "this_update": UPDATE,
+                "responder_signature": "not verified",
+            },
+        )
+
+    def test_a_revoked_answer(self) -> None:
+        self.assertEqual(
+            chains.revocation(SEAL, CA, REVOKED, openssl())["answer"], "revoked"
+        )
+
+    def test_an_unknown_answer(self) -> None:
+        self.assertEqual(
+            chains.revocation(UNKNOWN_SEAL, CA, UNKNOWN, openssl())["answer"], "unknown"
+        )
+
+    def test_a_responder_that_answers_nothing(self) -> None:
+        self.assertEqual(
+            chains.revocation(SILENT_SEAL, CA, SILENT, openssl()),
+            {"reason": "the OCSP responder gave no answer"},
+        )
+
+    def test_a_certificate_without_a_responder(self) -> None:
+        self.assertEqual(
+            chains.revocation(WITHOUT_RESPONDER, CA, "", openssl()),
+            {"reason": "no OCSP responder in the certificate"},
+        )
+
+    def test_a_certificate_whose_issuer_was_not_read(self) -> None:
+        record = chains.chain(
+            WITHOUT_ADDRESS,
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(
+            record["revocation"], {"reason": "the issuer certificate was not read"}
+        )
+
+    def test_the_responder_is_asked_with_the_certificate_and_its_issuer(self) -> None:
+        asked: list[tuple[list[str], bytes, bytes]] = []
+
+        def run(arguments: list[str], stdin: bytes) -> tuple[int, str]:
+            asked.append(
+                (
+                    arguments,
+                    Path(arguments[arguments.index("-cert") + 1]).read_bytes(),
+                    Path(arguments[arguments.index("-issuer") + 1]).read_bytes(),
+                )
+            )
+            return 0, ANSWERS[GOOD]
+
+        chains.revocation(PERSON, CA, GOOD, run)
+        arguments, certificate, issuer = asked[0]
+        self.assertEqual(certificate, pem(PERSON).encode())
+        self.assertEqual(issuer, pem(CA).encode())
+        self.assertEqual(arguments[0], "ocsp")
+        self.assertEqual(arguments[arguments.index("-url") + 1], GOOD)
+        self.assertIn("-no_nonce", arguments)
+        self.assertIn("-noverify", arguments)
 
 
 class MatchTest(unittest.TestCase):
@@ -463,6 +639,75 @@ class RecordTest(unittest.TestCase):
         )
 
 
+class CertificateRecordTest(unittest.TestCase):
+    def test_the_type_and_the_period_of_an_organisations_certificate(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, signed=["WALLET"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["type"], "organisation")
+        self.assertEqual(record["from"], "2026-02-02")
+        self.assertEqual(record["until"], "2027-02-02")
+
+    def test_the_type_of_a_natural_persons_certificate(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(PERSON, signed=["WALLET"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["type"], "natural person")
+
+    def test_the_lists_a_certificate_signed_and_the_lists_that_name_it(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, signed=["WALLET"], may_sign=["WALLET", "PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["signed"], ["WALLET"])
+        self.assertEqual(record["may_sign"], ["WALLET", "PID"])
+        self.assertNotIn("listed", record)
+
+    def test_the_lists_whose_entries_hold_a_certificate(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["listed"], ["PID"])
+        self.assertNotIn("signed", record)
+        self.assertNotIn("may_sign", record)
+
+    def test_the_subject_of_an_entrys_certificate(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["subject"], "CN=A SEAL,O=A Provider,C=PT")
+
+    def test_the_revocation_answer_of_an_entrys_certificate(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, listed=["PID"]),
+            fetch({ADDRESS: BUNDLE}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(
+            record["revocation"],
+            {
+                "answer": "revoked",
+                "this_update": UPDATE,
+                "responder_signature": "not verified",
+            },
+        )
+
+
 class PrivacyTest(unittest.TestCase):
     def test_no_subject_of_a_listed_certificate_is_recorded(self) -> None:
         record = chains.chain(
@@ -474,6 +719,151 @@ class PrivacyTest(unittest.TestCase):
         self.assertEqual(record["signature"], "verified")
         self.assertNotIn("BYRON", json.dumps(record))
         self.assertNotIn("ADA", json.dumps(record))
+
+    def test_no_subject_of_a_natural_persons_entry_certificate_is_recorded(
+        self,
+    ) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(ENTRY_PERSON, listed=["PID"]),
+            fetch({ADDRESS: BUNDLE}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertNotIn("subject", record)
+        self.assertNotIn("BYRON", json.dumps(record))
+
+    def test_no_subject_of_a_certificate_that_also_signed_a_list(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, signed=["WALLET"], listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertNotIn("subject", record)
+
+    def test_no_subject_of_a_certificate_a_pointer_names(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, may_sign=["WALLET"], listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertNotIn("subject", record)
+
+
+class StoredTest(unittest.TestCase):
+    def test_the_certificate_of_each_service_of_each_entry(self) -> None:
+        lote: dict[str, object] = {
+            "TrustedEntitiesList": [
+                {
+                    "TrustedEntityServices": [
+                        {
+                            "ServiceInformation": {
+                                "ServiceDigitalIdentity": {
+                                    "X509Certificates": [{"val": listed(SEAL)}]
+                                }
+                            }
+                        },
+                        {
+                            "ServiceInformation": {
+                                "ServiceDigitalIdentity": {
+                                    "X509Certificates": [{"val": listed(ENTRY_PERSON)}]
+                                }
+                            }
+                        },
+                    ]
+                },
+                {
+                    "TrustedEntityServices": [
+                        {
+                            "ServiceInformation": {
+                                "ServiceDigitalIdentity": {
+                                    "X509Certificates": [{"val": listed(OTHER)}]
+                                }
+                            }
+                        },
+                        {
+                            "ServiceInformation": {
+                                "ServiceDigitalIdentity": {
+                                    "X509Certificates": [{"val": listed(SEAL)}]
+                                }
+                            }
+                        },
+                    ]
+                },
+            ]
+        }
+        self.assertEqual(
+            chains.service_certificates(lote),
+            [listed(SEAL), listed(ENTRY_PERSON), listed(OTHER)],
+        )
+
+    def test_the_certificates_the_pointer_to_one_address_names(self) -> None:
+        information: dict[str, object] = {
+            "PointersToOtherLoTE": [
+                {
+                    "LoTELocation": LIST_ADDRESS,
+                    "ServiceDigitalIdentities": [
+                        {"X509Certificates": [{"val": listed(PERSON)}]}
+                    ],
+                },
+                {
+                    "LoTELocation": "https://trust.example/lists/pid-providers.json",
+                    "ServiceDigitalIdentities": [
+                        {"X509Certificates": [{"val": listed(OTHER)}]}
+                    ],
+                },
+            ]
+        }
+        self.assertEqual(
+            chains.pointer_certificates(information, LIST_ADDRESS), [listed(PERSON)]
+        )
+
+    def test_the_signer_the_pointer_and_the_entries_of_a_stored_file(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "WALLET").mkdir(parents=True)
+            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [PERSON, SEAL], [SEAL, ENTRY_PERSON])
+            )
+            found = chains.stored_certificates(
+                root, {"WALLET": {"address": f"200 {LIST_ADDRESS}"}}
+            )
+        self.assertEqual(
+            {
+                key: (value.signed, value.may_sign, value.listed)
+                for key, value in found.items()
+            },
+            {
+                hashlib.sha256(PERSON).hexdigest(): (["WALLET"], ["WALLET"], []),
+                hashlib.sha256(SEAL).hexdigest(): ([], ["WALLET"], ["WALLET"]),
+                hashlib.sha256(ENTRY_PERSON).hexdigest(): ([], [], ["WALLET"]),
+            },
+        )
+
+    def test_a_certificate_a_list_holds_twice_names_the_list_once(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "WALLET").mkdir(parents=True)
+            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [SEAL, SEAL], [SEAL, SEAL])
+            )
+            found = chains.stored_certificates(
+                root, {"WALLET": {"address": f"200 {LIST_ADDRESS}"}}
+            )
+        certificate = found[hashlib.sha256(SEAL).hexdigest()]
+        self.assertEqual(certificate.may_sign, ["WALLET"])
+        self.assertEqual(certificate.listed, ["WALLET"])
+
+    def test_the_bytes_of_a_stored_certificate(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "PID").mkdir(parents=True)
+            (root / "archive" / "PID" / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [], [SEAL])
+            )
+            found = chains.stored_certificates(root, {})
+        self.assertEqual(found[hashlib.sha256(SEAL).hexdigest()].der, SEAL)
 
 
 class ReasonTest(unittest.TestCase):
@@ -489,6 +879,7 @@ class ReasonTest(unittest.TestCase):
                 "issuer": {"reason": "no CA Issuers address in the certificate"},
                 "signature": "not attempted",
                 "list": {"reason": "not attempted"},
+                "revocation": {"reason": "the issuer certificate was not read"},
             },
         )
 

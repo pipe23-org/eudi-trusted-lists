@@ -1,7 +1,17 @@
 {
-  "recorded": "2026-12-10T04:06:35Z",
+  "recorded": "2026-12-10T05:20:15Z",
   "certificates": {
     "236103f03a8031ae8f47f9059bf8de38564cdbfebedde4a597d50f8980aa653b": {
+      "type": "organisation",
+      "from": "2025-12-17",
+      "until": "2029-12-17",
+      "may_sign": [
+        "WALLET",
+        "PID",
+        "WRPAC",
+        "WRPRC",
+        "REGISTRARS_REGISTERS"
+      ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
         "o": "DigitalSign Certificadora Digital",
@@ -44,9 +54,24 @@
             "since": "2026-10-29T16:00:00Z"
           }
         ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 05:20:16 2026 GMT",
+        "responder_signature": "not verified"
       }
     },
     "8a580993d9fe4304d1c533ce201a0938d722e2408d37951ef3fd5d061858a67d": {
+      "type": "natural person",
+      "from": "2026-02-20",
+      "until": "2030-02-19",
+      "may_sign": [
+        "WALLET",
+        "PID",
+        "WRPAC",
+        "WRPRC",
+        "REGISTRARS_REGISTERS"
+      ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
         "o": "DigitalSign Certificadora Digital",
@@ -89,9 +114,24 @@
             "since": "2026-10-29T16:00:00Z"
           }
         ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 05:20:17 2026 GMT",
+        "responder_signature": "not verified"
       }
     },
     "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18": {
+      "type": "natural person",
+      "from": "2024-04-26",
+      "until": "2027-04-26",
+      "may_sign": [
+        "WALLET",
+        "PID",
+        "WRPAC",
+        "WRPRC",
+        "REGISTRARS_REGISTERS"
+      ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
         "o": "DigitalSign Certificadora Digital",
@@ -134,9 +174,24 @@
             "since": "2026-10-29T16:00:00Z"
           }
         ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 05:20:17 2026 GMT",
+        "responder_signature": "not verified"
       }
     },
     "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474": {
+      "type": "natural person",
+      "from": "2018-06-01",
+      "until": "2028-05-30",
+      "may_sign": [
+        "WALLET",
+        "PID",
+        "WRPAC",
+        "WRPRC",
+        "REGISTRARS_REGISTERS"
+      ],
       "issuer": {
         "cn": "Citizen CA",
         "o": "Certipost N.V./S.A.",
@@ -163,9 +218,24 @@
             "since": "2016-06-30T22:00:00Z"
           }
         ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 05:20:18 2026 GMT",
+        "responder_signature": "not verified"
       }
     },
     "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5": {
+      "type": "natural person",
+      "from": "2024-05-06",
+      "until": "2027-05-06",
+      "may_sign": [
+        "WALLET",
+        "PID",
+        "WRPAC",
+        "WRPRC",
+        "REGISTRARS_REGISTERS"
+      ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
         "o": "DigitalSign Certificadora Digital",
@@ -208,9 +278,32 @@
             "since": "2026-10-29T16:00:00Z"
           }
         ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 05:20:19 2026 GMT",
+        "responder_signature": "not verified"
       }
     },
     "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1": {
+      "type": "organisation",
+      "from": "2023-11-17",
+      "until": "2027-11-17",
+      "signed": [
+        "WALLET",
+        "PID",
+        "WRPAC",
+        "WRPRC",
+        "PUB_EAA",
+        "REGISTRARS_REGISTERS"
+      ],
+      "may_sign": [
+        "WALLET",
+        "PID",
+        "WRPAC",
+        "WRPRC",
+        "REGISTRARS_REGISTERS"
+      ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
         "o": "DigitalSign Certificadora Digital",
@@ -253,6 +346,11 @@
             "since": "2026-10-29T16:00:00Z"
           }
         ]
+      },
+      "revocation": {
+        "answer": "good",
+        "this_update": "Dec 10 05:20:19 2026 GMT",
+        "responder_signature": "not verified"
       }
     }
   }

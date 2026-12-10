@@ -1,10 +1,12 @@
 """Usage: python3 chains.py
 
 Writes chains.json from the newest stored file of each production list: for
-every certificate that signed one of those files and every certificate they
-name in the pointer to their own address, the issuer certificate, the
-signature under it and the services of the issuer's national trusted list
-that name it. Needs the openssl command.
+every certificate that signed one of those files, every certificate they name
+in the pointer to their own address and every certificate of a service of one
+of their entries, the type and the period of the certificate, the issuer
+certificate, the signature under it, the services of the issuer's national
+trusted list that name it, and the answer of its OCSP responder. Needs the
+openssl command.
 """
 
 import base64
@@ -34,17 +36,31 @@ LIST_CODES = {"GR": "EL", "GB": "UK"}
 PEM_CERTIFICATE = re.compile(
     r"-----BEGIN CERTIFICATE-----(.*?)-----END CERTIFICATE-----", re.DOTALL
 )
+PERSON_NAME = re.compile(r"(?:^|,)(?:GN|SN)=")
+OCSP_ANSWER = re.compile(r"^.+: (good|revoked|unknown)$", re.MULTILINE)
+OCSP_UPDATE = re.compile(r"This Update: *(.+)")
 
 Openssl = Callable[[list[str], bytes], tuple[int, str]]
 
 
 @dataclass(frozen=True)
 class Details:
-    subject: str
-    issuer: str
-    ca_issuers: str
-    ski: bytes
-    aki: bytes
+    subject: str = ""
+    issuer: str = ""
+    ca_issuers: str = ""
+    ocsp: str = ""
+    start: str = ""
+    end: str = ""
+    ski: bytes = b""
+    aki: bytes = b""
+
+
+@dataclass
+class Certificate:
+    der: bytes
+    signed: list[str] = field(default_factory=list)
+    may_sign: list[str] = field(default_factory=list)
+    listed: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -84,13 +100,18 @@ def attribute(name: str, key: str) -> str:
     return str(found.group(1)) if found else ""
 
 
-def ca_issuers(printed: str) -> str:
-    """The first http or https CA Issuers address of a printed certificate."""
-    addresses: list[str] = re.findall(r"CA Issuers - URI:(\S+)", printed)
+def access_address(printed: str, label: str) -> str:
+    """The first http or https address of one Authority Information Access label."""
+    addresses: list[str] = re.findall(rf"{label} - URI:(\S+)", printed)
     for address in addresses:
         if urlsplit(address).scheme in ("http", "https"):
             return address
     return ""
+
+
+def subject_type(subject: str) -> str:
+    """`natural person` for a subject with a given name or a surname, else `organisation`."""
+    return "natural person" if PERSON_NAME.search(subject) else "organisation"
 
 
 def key_identifier(printed: str, label: str) -> bytes:
@@ -107,7 +128,7 @@ def key_identifier(printed: str, label: str) -> bytes:
 
 
 def read_certificate(der: bytes, openssl: Openssl) -> Details:
-    """The names, the CA Issuers address and the key identifiers of one certificate."""
+    """The names, the addresses, the period and the key identifiers of one certificate."""
     status, printed = openssl(
         [
             "x509",
@@ -116,20 +137,27 @@ def read_certificate(der: bytes, openssl: Openssl) -> Details:
             "-noout",
             "-subject",
             "-issuer",
+            "-startdate",
+            "-enddate",
             "-nameopt",
             "RFC2253",
+            "-dateopt",
+            "iso_8601",
             "-ext",
             "subjectKeyIdentifier,authorityKeyIdentifier,authorityInfoAccess",
         ],
         der,
     )
     if status != 0:
-        return Details("", "", "", b"", b"")
+        return Details()
     fields = dict(line.split("=", 1) for line in printed.splitlines() if "=" in line)
     return Details(
         subject=fields.get("subject", ""),
         issuer=fields.get("issuer", ""),
-        ca_issuers=ca_issuers(printed),
+        ca_issuers=access_address(printed, "CA Issuers"),
+        ocsp=access_address(printed, "OCSP"),
+        start=fields.get("notBefore", "")[:10],
+        end=fields.get("notAfter", "")[:10],
         ski=key_identifier(printed, "Subject"),
         aki=key_identifier(printed, "Authority"),
     )
@@ -212,6 +240,42 @@ def verified(der: bytes, issuer: bytes, openssl: Openssl) -> str:
             b"",
         )
     return "verified" if status == 0 else "failed"
+
+
+def revocation(
+    der: bytes, issuer: bytes, responder: str, openssl: Openssl
+) -> dict[str, object]:
+    """The OCSP responder's answer for one certificate, else the reason there is none."""
+    if not responder:
+        return {"reason": "no OCSP responder in the certificate"}
+    with tempfile.TemporaryDirectory() as name:
+        certificate_file = Path(name) / "certificate.pem"
+        issuer_file = Path(name) / "issuer.pem"
+        certificate_file.write_bytes(pem(der))
+        issuer_file.write_bytes(pem(issuer))
+        _, printed = openssl(
+            [
+                "ocsp",
+                "-issuer",
+                str(issuer_file),
+                "-cert",
+                str(certificate_file),
+                "-url",
+                responder,
+                "-no_nonce",
+                "-noverify",
+            ],
+            b"",
+        )
+    answer = OCSP_ANSWER.search(printed)
+    if answer is None:
+        return {"reason": "the OCSP responder gave no answer"}
+    update = OCSP_UPDATE.search(printed)
+    return {
+        "answer": answer.group(1),
+        "this_update": update.group(1).strip() if update else "",
+        "responder_signature": "not verified",
+    }
 
 
 def trusted_list(fetch: check.Fetch, address: str, reason: str) -> ET.Element | str:
@@ -355,13 +419,14 @@ def without_issuer(reason: str) -> dict[str, object]:
         "issuer": {"reason": reason},
         "signature": "not attempted",
         "list": {"reason": "not attempted"},
+        "revocation": {"reason": "the issuer certificate was not read"},
     }
 
 
 def chain(
     der: bytes, fetch: check.Fetch, openssl: Openssl, lists: Lists
 ) -> dict[str, object]:
-    """The issuer, the signature under it and the listed services of one certificate."""
+    """The issuer, the signature under it, the listed services and the OCSP answer."""
     details = read_certificate(der, openssl)
     if not details.ca_issuers:
         return without_issuer("no CA Issuers address in the certificate")
@@ -379,12 +444,75 @@ def chain(
         },
         "signature": verified(der, issuer, openssl),
         "list": listing(issuer, issuer_details, lists, fetch),
+        "revocation": revocation(der, issuer, details.ocsp, openssl),
     }
 
 
-def stored_certificates(root: Path, state: check.State) -> dict[str, bytes]:
-    """The signing and pointer certificates of each production list, by SHA-256."""
-    found: dict[str, bytes] = {}
+def certificate_record(
+    certificate: Certificate, fetch: check.Fetch, openssl: Openssl, lists: Lists
+) -> dict[str, object]:
+    """The facts, the chain and the OCSP answer recorded for one certificate."""
+    details = read_certificate(certificate.der, openssl)
+    kind = subject_type(details.subject)
+    record: dict[str, object] = {
+        "type": kind,
+        "from": details.start,
+        "until": details.end,
+    }
+    if (
+        certificate.listed
+        and not (certificate.signed or certificate.may_sign)
+        and kind == "organisation"
+    ):
+        record["subject"] = details.subject
+    for key, names in (
+        ("signed", certificate.signed),
+        ("may_sign", certificate.may_sign),
+        ("listed", certificate.listed),
+    ):
+        if names:
+            record[key] = names
+    record.update(chain(certificate.der, fetch, openssl, lists))
+    return record
+
+
+def pointer_certificates(information: dict[str, object], address: str) -> list[str]:
+    """The base64 certificate each pointer to one address names, once each."""
+    found: list[str] = []
+    for pointer in check.array(information.get("PointersToOtherLoTE")):
+        if check.mapping(pointer).get("LoTELocation") != address:
+            continue
+        for identity in check.array(
+            check.mapping(pointer).get("ServiceDigitalIdentities")
+        ):
+            for certificate in check.array(
+                check.mapping(identity).get("X509Certificates")
+            ):
+                value = check.mapping(certificate).get("val")
+                if isinstance(value, str):
+                    found.append(value)
+    return list(dict.fromkeys(found))
+
+
+def service_certificates(lote: dict[str, object]) -> list[str]:
+    """The base64 certificate of each service of each entry of one list file, once each."""
+    found: list[str] = []
+    for entry in check.array(lote.get("TrustedEntitiesList")):
+        for service in check.array(check.mapping(entry).get("TrustedEntityServices")):
+            information = check.mapping(
+                check.mapping(service).get("ServiceInformation")
+            )
+            identity = check.mapping(information.get("ServiceDigitalIdentity"))
+            for certificate in check.array(identity.get("X509Certificates")):
+                value = check.mapping(certificate).get("val")
+                if isinstance(value, str):
+                    found.append(value)
+    return list(dict.fromkeys(found))
+
+
+def stored_certificates(root: Path, state: check.State) -> dict[str, Certificate]:
+    """Every certificate of the newest stored file of each production list, by SHA-256."""
+    found: dict[str, Certificate] = {}
     for name, (api, _, _) in check.LISTS.items():
         if api != check.API:
             continue
@@ -396,22 +524,21 @@ def stored_certificates(root: Path, state: check.State) -> dict[str, bytes]:
             continue
         address = state.get(name, {}).get("address", "").partition(" ")[2]
         header = check.mapping(json.loads(check.segment(body.strip().split(b".")[0])))
-        values = check.array(header.get("x5c"))[:1]
         lote = check.mapping(check.mapping(json.loads(contents.payload)).get("LoTE"))
         information = check.mapping(lote.get("ListAndSchemeInformation"))
-        for pointer in check.array(information.get("PointersToOtherLoTE")):
-            if check.mapping(pointer).get("LoTELocation") != address:
-                continue
-            for identity in check.array(
-                check.mapping(pointer).get("ServiceDigitalIdentities")
-            ):
-                for certificate in check.array(
-                    check.mapping(identity).get("X509Certificates")
-                ):
-                    values.append(check.mapping(certificate).get("val"))
-        for value in values:
+        for value in check.array(header.get("x5c"))[:1]:
             if isinstance(value, str):
-                found[check.fingerprint(value)] = base64.b64decode(value)
+                found.setdefault(
+                    check.fingerprint(value), Certificate(base64.b64decode(value))
+                ).signed.append(name)
+        for value in pointer_certificates(information, address):
+            found.setdefault(
+                check.fingerprint(value), Certificate(base64.b64decode(value))
+            ).may_sign.append(name)
+        for value in service_certificates(lote):
+            found.setdefault(
+                check.fingerprint(value), Certificate(base64.b64decode(value))
+            ).listed.append(name)
     return found
 
 
@@ -423,8 +550,8 @@ def main() -> int:
     recorded = {
         "recorded": now,
         "certificates": {
-            key: chain(der, check.fetch_url, run_openssl, lists)
-            for key, der in sorted(stored_certificates(root, state).items())
+            key: certificate_record(certificate, check.fetch_url, run_openssl, lists)
+            for key, certificate in sorted(stored_certificates(root, state).items())
         },
     }
     path = root / "chains.json"

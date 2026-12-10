@@ -36,7 +36,7 @@ code { font-size: 15px; overflow-wrap: anywhere; }
 .reference { font-size: 16px; }
 .reference h2 { font-size: 20px; }
 .reference h3 { font-size: 16px; }
-.reference table, .reference ul.certs summary { font-size: 15px; }
+.reference table { font-size: 15px; }
 .reference code { font-size: 14px; }
 .reference ul { margin: 0 0 10px; padding-left: 20px; overflow-wrap: anywhere; }
 .block h3 { margin: 18px 0 6px; }
@@ -78,8 +78,12 @@ td.nw { white-space: nowrap; }
 .facts td { overflow-wrap: anywhere; }
 ul.certs { margin: 0; padding: 0; list-style: none; }
 ul.certs li { margin-bottom: 4px; }
-ul.certs summary { cursor: pointer; font-size: 16px; }
+ul.certs summary { cursor: pointer; font-size: 15px; }
 ul.certs details table { width: auto; margin: 6px 0 14px 16px; }
+td.drill { padding: 2px 0 12px; }
+td.drill > details { font-size: 15px; }
+td.drill > details > summary { cursor: pointer; color: var(--ink-2); }
+td.drill table.facts { width: auto; margin: 6px 0 0; }
 @media (max-width: 800px) {
   .cols { grid-template-columns: 1fr; }
 }
@@ -112,12 +116,10 @@ corrections and contributions are welcome. It is provided as is, without warrant
 
 <h3 id="entries"></h3>
 {{ENTRIES}}
+{{RECORDED}}
 </section>
 
 <div class="reference">
-<h2 id="signing">Signing certificates</h2>
-{{SIGNING}}
-
 <h2 id="sources">Sources</h2>
 <p>List data: European Commission, the lists of trusted entities at the addresses below, reused under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> as the Commission's
 <a href="https://commission.europa.eu/legal-notice_en">legal notice</a> provides. The tables and the map on this

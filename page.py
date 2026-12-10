@@ -8,12 +8,12 @@ import base64
 import hashlib
 import html
 import json
-import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import check
 
@@ -45,16 +45,24 @@ DEFINITIONS = {
     ),
 }
 MAP_CODES = {"EL": "GR", "UK": "GB"}
+HEADINGS = (
+    "Country",
+    "Organisation",
+    "Service",
+    "Service type",
+    "Status",
+    "Certificate from",
+    "Certificate until",
+    "Certificate state",
+)
+LINK_SCHEMES = ("http", "https", "mailto")
 
 
 @dataclass(frozen=True)
 class Certificate:
     fingerprint: str
-    subject: str
-    issuer: str
     start: str
     end: str
-    person: bool
 
 
 @dataclass
@@ -67,13 +75,11 @@ class Listed:
     versions: list[Path]
     scheme: str
     contents: check.Contents | None
-    signer: Certificate | None
-    pointer: list[Certificate]
     entries: list[dict[str, object]]
 
 
 def read_certificate(der: bytes) -> Certificate:
-    """The subject, issuer and period that openssl prints for one certificate."""
+    """The SHA-256 and the period of one certificate."""
     printed = subprocess.run(
         [
             "openssl",
@@ -81,12 +87,8 @@ def read_certificate(der: bytes) -> Certificate:
             "-inform",
             "DER",
             "-noout",
-            "-subject",
-            "-issuer",
             "-startdate",
             "-enddate",
-            "-nameopt",
-            "RFC2253",
             "-dateopt",
             "iso_8601",
         ],
@@ -95,15 +97,10 @@ def read_certificate(der: bytes) -> Certificate:
         check=True,
     ).stdout.decode("utf-8", "replace")
     fields = dict(line.split("=", 1) for line in printed.splitlines() if "=" in line)
-    subject = fields.get("subject", "")
-    issuer = re.search(r"(?:^|,)CN=([^,]+)", fields.get("issuer", ""))
     return Certificate(
         fingerprint=hashlib.sha256(der).hexdigest(),
-        subject=subject,
-        issuer=issuer.group(1) if issuer else fields.get("issuer", ""),
         start=fields.get("notBefore", "")[:10],
         end=fields.get("notAfter", "")[:10],
-        person=re.search(r"(?:^|,)(?:GN|SN)=", subject) is not None,
     )
 
 
@@ -148,8 +145,18 @@ def certificates(identity: object) -> list[Certificate]:
     return found
 
 
+def uri_values(values: object) -> list[str]:
+    """The `uriValue` of each address of one address field."""
+    found: list[str] = []
+    for entry in check.array(values):
+        value = check.mapping(entry).get("uriValue")
+        if isinstance(value, str):
+            found.append(value)
+    return found
+
+
 def read_entries(records: list[object], built: str) -> list[dict[str, object]]:
-    """The country, name and services of each entry of a list file."""
+    """The country, name, addresses and services of each entry of a list file."""
     entries: list[dict[str, object]] = []
     for record in records:
         information = check.mapping(
@@ -167,6 +174,7 @@ def read_entries(records: list[object], built: str) -> list[dict[str, object]]:
                     "status": status.rsplit("/", 1)[-1],
                     "certificates": [
                         {
+                            "sha256": certificate.fingerprint,
                             "from": certificate.start,
                             "until": certificate.end,
                             "expired": certificate.end < built,
@@ -182,6 +190,12 @@ def read_entries(records: list[object], built: str) -> list[dict[str, object]]:
                 "anchor": f"entry-{len(entries) + 1}",
                 "country": check.entity_country(information),
                 "name": check.entity_name(information),
+                "information": uri_values(information.get("TEInformationURI")),
+                "electronic": uri_values(
+                    check.mapping(information.get("TEAddress")).get(
+                        "TEElectronicAddress"
+                    )
+                ),
                 "services": services,
             }
         )
@@ -201,8 +215,6 @@ def read_listed(name: str, root: Path, state: check.State, built: str) -> Listed
         versions=stored(root / "archive" / name),
         scheme="",
         contents=None,
-        signer=None,
-        pointer=[],
         entries=[],
     )
     if not listed.versions:
@@ -211,21 +223,9 @@ def read_listed(name: str, root: Path, state: check.State, built: str) -> Listed
     listed.contents = check.read_contents(body)
     if listed.contents is None:
         return listed
-    parts = body.strip().split(b".")
-    header = check.mapping(json.loads(check.segment(parts[0])))
     lote = check.mapping(check.mapping(json.loads(listed.contents.payload)).get("LoTE"))
     information = check.mapping(lote.get("ListAndSchemeInformation"))
     listed.scheme = english(information.get("SchemeName"))
-    chain = check.array(header.get("x5c"))
-    if chain and isinstance(chain[0], str):
-        listed.signer = read_certificate(base64.b64decode(chain[0]))
-    for pointer in check.array(information.get("PointersToOtherLoTE")):
-        if check.mapping(pointer).get("LoTELocation") != address:
-            continue
-        for identity in check.array(
-            check.mapping(pointer).get("ServiceDigitalIdentities")
-        ):
-            listed.pointer += certificates(identity)
     listed.entries = read_entries(check.array(lote.get("TrustedEntitiesList")), built)
     return listed
 
@@ -291,59 +291,67 @@ def tabs(lists: list[Listed]) -> str:
     )
 
 
-def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
-    """One row per certificate of each service of each entry of each list."""
-    rows: list[tuple[list[str], str]] = []
+def entry_cells(entry: dict[str, object], names: dict[str, str]) -> list[list[str]]:
+    """The cells of one row per certificate of each service of one entry."""
+    country = str(entry["country"])
+    rows: list[list[str]] = []
+    for service in check.array(entry["services"]):
+        details = check.mapping(service)
+        for period in check.array(details["certificates"]) or [{}]:
+            certificate = check.mapping(period)
+            state = (
+                ""
+                if not certificate
+                else "expired"
+                if certificate["expired"]
+                else "valid"
+            )
+            rows.append(
+                [
+                    names.get(map_code(country), country),
+                    str(entry["name"]),
+                    str(details["name"]),
+                    str(details["type"]),
+                    str(details["status"]),
+                    str(certificate.get("from", "")),
+                    str(certificate.get("until", "")),
+                    state,
+                ]
+            )
+    return sorted(rows)
+
+
+def entries_table(
+    lists: list[Listed], names: dict[str, str], chains: dict[str, object]
+) -> str:
+    """One row per certificate of each service of each entry, each entry with its details."""
+    blocks: list[tuple[list[str], str]] = []
     for listed in lists:
         for entry in listed.entries:
-            country = str(entry["country"])
-            for service in check.array(entry["services"]):
-                details = check.mapping(service)
-                periods = check.array(details["certificates"]) or [{}]
-                for period in periods:
-                    certificate = check.mapping(period)
-                    state = (
-                        ""
-                        if not certificate
-                        else "expired"
-                        if certificate["expired"]
-                        else "valid"
-                    )
-                    cells = [
-                        names.get(map_code(country), country),
-                        str(entry["name"]),
-                        str(details["name"]),
-                        str(details["type"]),
-                        str(details["status"]),
-                        str(certificate.get("from", "")),
-                        str(certificate.get("until", "")),
-                        state,
-                    ]
-                    rows.append(
-                        (
-                            cells,
-                            f'<tr id="{listed.name.lower()}-{entry["anchor"]}-{len(rows) + 1}" '
-                            f'data-entry="{listed.name.lower()}-{entry["anchor"]}" '
-                            f'data-list="{listed.name}" data-cc="{map_code(country)}">'
-                            + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells)
-                            + "</tr>",
-                        )
-                    )
-    headings = (
-        "Country",
-        "Organisation",
-        "Service",
-        "Service type",
-        "Status",
-        "Certificate from",
-        "Certificate until",
-        "Certificate state",
-    )
+            cells = entry_cells(entry, names)
+            if not cells:
+                continue
+            anchor = f"{listed.name.lower()}-{entry['anchor']}"
+            attributes = (
+                f'data-entry="{anchor}" data-list="{listed.name}" '
+                f'data-cc="{map_code(str(entry["country"]))}"'
+            )
+            rows = "".join(
+                f'<tr id="{anchor}-{index + 1}" {attributes}>'
+                + "".join(f"<td>{html.escape(cell)}</td>" for cell in row)
+                + "</tr>"
+                for index, row in enumerate(cells)
+            )
+            details = (
+                f'<tr {attributes}><td class="drill" colspan="{len(HEADINGS)}">'
+                f"{entry_details(entry, chains, names)}</td></tr>"
+            )
+            blocks.append((cells[0], rows + details))
     return (
         '<p id="no-entries" class="sub"></p><div class="scroll"><table id="entries-table"><thead><tr>'
-        + "".join(f"<th>{heading}</th>" for heading in headings)
+        + "".join(f"<th>{heading}</th>" for heading in HEADINGS)
         + "</tr></thead><tbody>"
-        + "".join(row for _, row in sorted(rows))
+        + "".join(block for _, block in sorted(blocks))
         + "</tbody></table></div>"
     )
 
@@ -406,13 +414,36 @@ def list_rows(
     return rows
 
 
+def revocation_rows(revocation: dict[str, object]) -> list[tuple[str, str]]:
+    """The row of the OCSP answer, and the row for the responder's own signature."""
+    reason = revocation.get("reason")
+    if isinstance(reason, str):
+        return [("Revocation", html.escape(reason))]
+    return [
+        (
+            "Revocation",
+            html.escape(
+                f"{revocation.get('answer', '')}, "
+                f"this update {revocation.get('this_update', '')}"
+            ),
+        ),
+        (
+            "Responder signature",
+            html.escape(str(revocation.get("responder_signature", ""))),
+        ),
+    ]
+
+
 def chain_facts(record: dict[str, object], names: dict[str, str]) -> str:
     """The facts table of one certificate's chain, or the line stating there is none."""
     if not record:
         return "<p>No chain is recorded.</p>"
+    rows: list[tuple[str, str]] = []
+    subject = record.get("subject")
+    if isinstance(subject, str):
+        rows.append(("Subject", html.escape(subject)))
     issuer = check.mapping(record.get("issuer"))
     reason = issuer.get("reason")
-    rows: list[tuple[str, str]] = []
     if isinstance(reason, str):
         rows.append(("Issuer", html.escape(reason)))
     else:
@@ -427,33 +458,66 @@ def chain_facts(record: dict[str, object], names: dict[str, str]) -> str:
         ("Signature under the issuer", html.escape(str(record.get("signature", ""))))
     )
     rows += list_rows(check.mapping(record.get("list")), names)
+    rows += revocation_rows(check.mapping(record.get("revocation")))
     body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
     return f'<table class="facts">{body}</table>'
 
 
-def certificate_details(
-    found: dict[Certificate, list[str]],
-    chains: dict[str, object],
-    names: dict[str, str],
+def address_link(address: str) -> str:
+    """One address as a link when its scheme is http, https or mailto, else as text."""
+    escaped = html.escape(address)
+    if urlsplit(address).scheme in LINK_SCHEMES:
+        return f'<a href="{escaped}">{escaped}</a>'
+    return escaped
+
+
+def address_rows(entry: dict[str, object]) -> list[tuple[str, str]]:
+    """One row per information address and per electronic address of one entry."""
+    rows = [
+        ("Information address", address_link(str(address)))
+        for address in check.array(entry.get("information"))
+    ]
+    return rows + [
+        ("Electronic address", address_link(str(address)))
+        for address in check.array(entry.get("electronic"))
+    ]
+
+
+def certificate_item(
+    certificate: dict[str, object], chains: dict[str, object], names: dict[str, str]
 ) -> str:
-    """One details element per certificate, with the lists it belongs to and its chain."""
-    recorded = check.mapping(chains.get("certificates"))
-    items = []
-    for certificate, labels in found.items():
-        summary = (
-            f'<code title="{certificate.fingerprint}">{certificate.fingerprint[:16]}…</code> '
-            f"{'natural person' if certificate.person else 'organisation'} · "
-            f"{html.escape(certificate.issuer)} · "
-            f"{certificate.start} to {certificate.end} · "
-            f"{html.escape(', '.join(labels))}"
-        )
-        record = check.mapping(recorded.get(certificate.fingerprint))
-        items.append(
-            f'<li id="cert-{certificate.fingerprint[:16]}"><details><summary>{summary}</summary>'
-            f'<p class="sub">SHA-256 <code>{certificate.fingerprint}</code></p>'
-            f"{chain_facts(record, names)}</details></li>"
-        )
-    return '<ul class="certs">' + "".join(items) + "</ul>"
+    """One item for one certificate of an entry, with its period and its chain facts."""
+    sha256 = str(certificate.get("sha256", ""))
+    record = check.mapping(check.mapping(chains.get("certificates")).get(sha256))
+    summary = (
+        f'<code title="{sha256}">{sha256[:16]}…</code> '
+        f"{certificate.get('from', '')} to {certificate.get('until', '')}"
+    )
+    return (
+        f"<li><details><summary>{summary}</summary>"
+        f'<p class="sub">SHA-256 <code>{sha256}</code></p>'
+        f"{chain_facts(record, names)}</details></li>"
+    )
+
+
+def entry_details(
+    entry: dict[str, object], chains: dict[str, object], names: dict[str, str]
+) -> str:
+    """The details element of one entry, with its certificates and its addresses."""
+    items = "".join(
+        certificate_item(check.mapping(certificate), chains, names)
+        for service in check.array(entry["services"])
+        for certificate in check.array(check.mapping(service)["certificates"])
+    )
+    rows = "".join(
+        f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in address_rows(entry)
+    )
+    return (
+        "<details><summary>Certificates and addresses</summary>"
+        + (f'<ul class="certs">{items}</ul>' if items else "")
+        + (f'<table class="facts">{rows}</table>' if rows else "")
+        + "</details>"
+    )
 
 
 def recorded_sentence(chains: dict[str, object]) -> str:
@@ -462,48 +526,9 @@ def recorded_sentence(chains: dict[str, object]) -> str:
     if not recorded:
         return ""
     return (
-        f"Chains recorded {recorded[:10]} {recorded[11:16]} UTC, with revocation and the"
-        " signatures on the trusted lists outside the record."
+        f"Chains recorded {recorded[:10]} {recorded[11:16]} UTC, with the signatures on"
+        " the trusted lists and on the OCSP answers outside the record."
     )
-
-
-def signing(
-    lists: list[Listed], chains: dict[str, object], names: dict[str, str]
-) -> str:
-    """The certificates that signed the lists and the certificates that may sign them."""
-    signers: dict[Certificate, list[str]] = {}
-    allowed: dict[Certificate, list[str]] = {}
-    without: list[str] = []
-    for listed in lists:
-        if listed.contents is None:
-            continue
-        if listed.signer:
-            signers.setdefault(listed.signer, []).append(listed.label)
-        for certificate in listed.pointer:
-            allowed.setdefault(certificate, []).append(listed.label)
-        if not listed.pointer:
-            without.append(listed.label)
-    if not signers:
-        return "<p>No list file is stored.</p>"
-    sentence = recorded_sentence(chains)
-    parts = [f'<p class="sub">{sentence}</p>'] if sentence else []
-    parts += [
-        "<h3>Certificates that signed the stored files</h3>",
-        certificate_details(signers, chains, names),
-    ]
-    people = sum(1 for certificate in allowed if certificate.person)
-    parts.append("<h3>Certificates that may sign</h3>")
-    if allowed:
-        parts.append(
-            f"<p>The lists name {len(allowed)} certificates that may sign them. "
-            f"{len(allowed) - people} are certificates of an organisation. "
-            f"{people} are certificates of natural persons. This page gives the fingerprint "
-            "and the type of each certificate. The names are in the list files.</p>"
-        )
-        parts.append(certificate_details(allowed, chains, names))
-    for label in without:
-        parts.append(f"<p>The {html.escape(label)} list names no certificate.</p>")
-    return "".join(parts)
 
 
 def build(root: Path, out: Path, now: datetime) -> None:
@@ -540,14 +565,15 @@ def build(root: Path, out: Path, now: datetime) -> None:
         },
     }
     listed_codes = {code for listed in lists for code in countries(listed)}
+    sentence = recorded_sentence(chains)
     replacements = {
         "{{DEFS}}": defs(basemap),
         "{{CHECKED}}": checked_text(checked),
         "{{TABS}}": tabs(lists),
         "{{MAP}}": map_svg(basemap, listed_codes),
-        "{{ENTRIES}}": entries_table(lists, names),
+        "{{ENTRIES}}": entries_table(lists, names, chains),
+        "{{RECORDED}}": f'<p class="sub">{sentence}</p>' if sentence else "",
         "{{ADDRESSES}}": addresses(lists),
-        "{{SIGNING}}": signing(lists, chains, names),
         # "<" is written as an escape so no list text can end or alter the script element.
         "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
             "<", "\\u003c"
