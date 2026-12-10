@@ -584,14 +584,6 @@ def certificate_record(
         "until": details.end,
         "policies": details.policies,
     }
-    if (
-        certificate.listed
-        and not (certificate.signed or certificate.may_sign)
-        and kind == "organisation"
-        and decided == "policy"
-        and subject_type(details.subject) == "organisation"
-    ):
-        record["subject"] = details.subject
     for key, names in (
         ("signed", certificate.signed),
         ("may_sign", certificate.may_sign),

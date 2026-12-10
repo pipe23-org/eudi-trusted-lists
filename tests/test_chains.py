@@ -914,14 +914,15 @@ class CertificateRecordTest(unittest.TestCase):
         self.assertNotIn("signed", record)
         self.assertNotIn("may_sign", record)
 
-    def test_the_subject_of_an_entrys_certificate(self) -> None:
+    def test_no_subject_of_an_entrys_certificate_is_recorded(self) -> None:
         record = chains.certificate_record(
             chains.Certificate(SEAL, listed=["PID"]),
             fetch({}),
             openssl(),
             chains.Lists(ET.fromstring(EUROPEAN)),
         )
-        self.assertEqual(record["subject"], "CN=A SEAL,O=A Provider,C=PT")
+        self.assertNotIn("subject", record)
+        self.assertNotIn("A SEAL", json.dumps(record))
 
     def test_the_revocation_answer_of_an_entrys_certificate(self) -> None:
         record = chains.certificate_record(

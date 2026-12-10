@@ -50,8 +50,7 @@ A second run with no change:
     - `signature`: whether `openssl verify` accepts the signature under that issuer.
     - `list`: each service of the issuer's national trusted list that names the issuer certificate, with the sequence number and the issue time of that list and of the EU list of trusted lists.
     - `revocation`: the answer of the OCSP responder the certificate names, the address asked, the responder's This Update time, and the revocation time when the answer is `revoked`.
-    - `subject`: the subject of an entry's certificate whose own policy identifier marks it as an organisation's.
-
+  
 The repository also has:
 
 - `page/template.html`, `page/basemap.json`: the page's template and its map of country outlines, from Natural Earth. A page shows one environment's lists: a map with one tab per list, and a table of each list's entries in which an entry opens to its certificates, their chains and its addresses.
