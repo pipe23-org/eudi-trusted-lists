@@ -28,10 +28,6 @@ a { color: inherit; }
 code { font-size: 12px; overflow-wrap: anywhere; }
 .sub { color: var(--ink-2); }
 .intro p { max-width: none; }
-.note { margin: 0 0 16px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--rule);
-  border-left: 3px solid var(--on); border-radius: 6px; }
-.note p { max-width: none; font-style: italic; }
-.note p:last-child { margin-bottom: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
 .tabs button { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--rule);
   border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
@@ -68,12 +64,11 @@ th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
 td.nw { white-space: nowrap; }
 .facts th { width: 200px; font-weight: 400; }
 .facts td { overflow-wrap: anywhere; }
-ul.events { margin: 0; padding-left: 18px; max-width: 90ch; }
-ul.events li { margin-bottom: 8px; }
+ul.events { margin: 0; padding: 0; list-style: none; max-width: 90ch; }
+ul.events li { margin-bottom: 4px; }
+ul.events summary { cursor: pointer; }
+ul.events details span { margin-left: 16px; }
 ul.events span { display: block; color: var(--ink-2); font-size: 13px; }
-dl { margin: 0; max-width: 70ch; }
-dt { font-weight: 600; margin-top: 10px; }
-dd { margin: 0; color: var(--ink-2); }
 @media (max-width: 800px) {
   .cols { grid-template-columns: 1fr; }
 }
@@ -83,23 +78,18 @@ dd { margin: 0; color: var(--ink-2); }
 {{DEFS}}
 <main>
 <h1>EUDI Wallet: trusted entities by country</h1>
-<aside class="note">
-{{NOTE}}
-</aside>
 <div class="intro">
-<p>The European Digital Identity Wallet is an app in which a person holds identity data and other attestations and
-shows them to a website or an organisation. For the parts to trust each other, the European Commission publishes
-signed lists of the organisations that each EU member state has notified: who provides a wallet, who issues the
-identity data in it, and who issues the certificates that identify the parties asking a wallet for data.</p>
-<p>This page reads the Commission's lists four times a day. Each tab of the map is one list and shows which
-countries have an entry on it.</p>
+<p>This page reads the European Commission's lists of trusted entities for the EUDI Wallet four times a day. Each
+tab of the map is one list and shows which countries have an entry on it.</p>
 <p>A listing records that a member state has notified the Commission of an organisation. Whether a wallet is
 available to the public in that country is outside what the lists record.</p>
 <p>This site is independent of the European Commission. The map and the tables are this site's reading of the
-lists, and the lists are the authoritative record. The terms used on this page are defined in the
-<a href="#glossary">Glossary</a>.</p>
-<p class="sub">Built {{BUILT}}.</p>
+lists, and the lists are the authoritative record.</p>
+<p class="sub">{{STATUS}} Built {{BUILT}}.</p>
 </div>
+
+<h2>Changes</h2>
+{{EVENTS}}
 
 <div class="tabs" role="tablist" aria-label="Lists">{{TABS}}</div>
 <p id="state" aria-live="polite"></p>
@@ -116,70 +106,6 @@ lists, and the lists are the authoritative record. The terms used on this page a
 
 <h2>Entries</h2>
 {{ENTRIES}}
-
-<h2>Changes</h2>
-{{EVENTS}}
-
-<h2 id="glossary">Glossary</h2>
-<dl>
-<dt>List of trusted entities</dt>
-<dd>One signed file in the format of ETSI TS 119 602. The Commission compiles each list from the information
-member states notify, under Article 5 of Implementing Regulation (EU) 2024/2980 and, for the Pub-EAA list,
-Article 6 of Implementing Regulation (EU) 2025/1569.</dd>
-<dt>Entry</dt>
-<dd>One organisation on a list, which the format calls a trusted entity. An entry has one or more services. Each
-service has a certificate, which software uses to check a signature made by that organisation.</dd>
-<dt>Country</dt>
-<dd>The country in the entry's postal address, as the list states it. The notifications behind the lists give
-"the Member State in which the wallet provider is established", and the same for the other lists.</dd>
-<dt>Wallet provider</dt>
-<dd>The organisation that provides a wallet and answers for it. "‘wallet provider’ means a natural or legal person
-who provides wallet solutions" (Implementing Regulation (EU) 2024/2979, Article 2(7)). A service on this list is
-one wallet solution.</dd>
-<dt>PID provider</dt>
-<dd>The issuer of a person's official identity data. "‘provider of person identification data’ means a natural or
-legal person responsible for issuing and revoking the person identification data and ensuring that the person
-identification data of a user is cryptographically bound to a wallet unit" (2024/2979, Article 2(4)).</dd>
-<dt>Relying party</dt>
-<dd>Whoever asks a wallet for data, such as a bank, a shop or an authority.</dd>
-<dt>WRPAC provider</dt>
-<dd>A certificate authority for relying parties. "‘provider of wallet-relying party access certificates’ means a
-natural or legal person mandated by a Member State to issue wallet-relying party access certificates to
-wallet-relying parties registered in that Member State" (Implementing Regulation (EU) 2025/848, Article 2(11)). A
-relying party shows its access certificate to a wallet when it asks for data.</dd>
-<dt>WRPRC provider</dt>
-<dd>An issuer of registration certificates. "‘wallet-relying party registration certificate’ means a data object
-that describes the intended use of the relying party and indicates the attributes the relying party has registered
-to intend to request from users" (2025/848, Article 2(15)). "Member States may authorise at least one certificate
-authority to issue wallet-relying party registration certificates" (Article 8(1)).</dd>
-<dt>Pub-EAA provider</dt>
-<dd>A public body that issues attestations from a register it is responsible for, or on behalf of the body that
-is. Regulation (EU) No 910/2014 calls these an "electronic attestation of attributes issued by or on behalf of a
-public sector body responsible for an authentic source".</dd>
-<dt>Registrar, register</dt>
-<dd>The national body that keeps the list of relying parties in a member state, and that list. "‘registrar of
-wallet-relying parties’ means the body responsible for establishing and maintaining the list of registered
-wallet-relying parties established in their territory and who has been designated by a Member State" (2025/848,
-Article 2(14)).</dd>
-<dt>mDL provider</dt>
-<dd>An issuer of mobile driving licences. The Commission's dashboard describes this list as made "In the context of
-a Proof of Concept" and "not normative".</dd>
-<dt>Sequence number</dt>
-<dd>The number in the list's LoTESequenceNumber field. The first version of a list has the number 1.</dd>
-<dt>Next update</dt>
-<dd>The time in the list's NextUpdate field. The profiles in ETSI TS 119 602 set it at most six months after the
-issue time.</dd>
-<dt>Signing certificate</dt>
-<dd>The certificate in the file's signature header. Its key made the signature on the file.</dd>
-<dt>Certificates that may sign</dt>
-<dd>The certificates a list names in its pointer to its own address. ETSI TS 119 602, clause 6.3.13, states that
-they are "all representing the issuer" of the list and that "One of such digital identities shall allow successful
-authentication of the pointed-to list before its use."</dd>
-<dt>Certificate from, certificate until</dt>
-<dd>The period a certificate states. A certificate whose period ended before the build date has the state
-expired.</dd>
-</dl>
-<p class="sub" style="margin-top:10px">Dates are UTC.</p>
 
 <h2 id="lists">Lists</h2>
 {{FACTS}}

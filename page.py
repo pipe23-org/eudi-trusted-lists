@@ -260,24 +260,21 @@ def state_text(listed: Listed) -> str:
     )
 
 
-def note(lists: list[Listed]) -> str:
-    """The note at the top of the page."""
+def status(lists: list[Listed], checked: str) -> str:
+    """The sentences on the state of the lists at the last check."""
     served = [listed for listed in lists if listed.contents is not None]
-    sentences = []
+    sentences = [
+        f"Lists last checked {checked[:10]} {checked[11:16]} UTC.",
+        f"{len(served)} of the {len(lists)} list addresses return a file.",
+    ]
     if served and not any(listed.entries for listed in served):
-        sentences.append("No list has an entry yet.")
-    if served:
-        first = min(stored_time(listed.versions[0]) for listed in served)
-        sentences.append(
-            f"This site first retrieved a list file on {first[:10]}. "
-            f"{len(served)} of the {len(lists)} list addresses return a file."
-        )
+        sentences.append("No list has an entry.")
     if lists and all(listed.published == "200 false" for listed in lists):
         sentences.append(
             'The Commission\'s eIDAS Dashboard answers "false" for each list when asked'
             " whether the list is published."
         )
-    return f"<p><strong>Note.</strong> {' '.join(sentences)}</p>"
+    return " ".join(sentences)
 
 
 def defs(basemap: dict[str, object]) -> str:
@@ -398,10 +395,10 @@ def events(lists: list[Listed]) -> str:
             items.append(
                 (
                     path.name[:18],
-                    f'<li data-list="{listed.name}"><b>{stored_time(path)}</b> '
-                    f"{html.escape(listed.label)}: {heading}"
+                    f"<li><details><summary><b>{stored_time(path)}</b> "
+                    f"{html.escape(listed.label)}: {heading}</summary>"
                     + "".join(f"<span>{code_text(line)}</span>" for line in lines)
-                    + "</li>",
+                    + "</details></li>",
                 )
             )
             previous = body
@@ -571,7 +568,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
     listed_codes = {code for listed in lists for code in countries(listed)}
     replacements = {
         "{{DEFS}}": defs(basemap),
-        "{{NOTE}}": note(lists),
+        "{{STATUS}}": status(lists, checked),
         "{{TABS}}": tabs(lists),
         "{{MAP}}": map_svg(basemap, listed_codes),
         "{{ENTRIES}}": entries_table(lists, names),
