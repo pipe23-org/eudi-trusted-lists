@@ -15,6 +15,9 @@ UNKNOWN_SEAL = b"certificate-the-responder-does-not-know"
 SILENT_SEAL = b"certificate-whose-responder-is-silent"
 WITHOUT_RESPONDER = b"certificate-without-an-ocsp-responder"
 ENTRY_PERSON = b"entry-certificate-of-a-natural-person"
+POLICY_PERSON = b"entry-certificate-with-a-natural-person-policy"
+NAMED_SEAL = b"entry-certificate-named-after-a-person"
+PIVOT_SIGNER = b"certificate-that-signed-a-pivot"
 WITHOUT_ADDRESS = b"certificate-without-a-ca-issuers-address"
 WITH_LDAP_ADDRESS = b"certificate-with-an-ldap-ca-issuers-address"
 CA = b"certificate-of-the-issuer"
@@ -30,12 +33,18 @@ REVOKED = "https://ocsp.example/revoked"
 UNKNOWN = "https://ocsp.example/unknown"
 SILENT = "https://ocsp.example/silent"
 UPDATE = "Dec 10 05:06:40 2026 GMT"
+REVOKED_AT = "Dec  1 00:00:00 2026 GMT"
 LIST_ADDRESS = "https://trust.example/lists/wallet-providers.json"
+PIVOT_ADDRESS = "https://lists.example/eu-lotl-pivot-282.xml"
+SILENT_PIVOT_ADDRESS = "https://lists.example/eu-lotl-pivot-300.xml"
+PERSON_POLICY = "0.4.0.194112.1.2"
+ORGANISATION_POLICY = "0.4.0.194112.1.3"
+OTHER_POLICY = "1.3.6.1.4.1.25596.4.1.1"
 ANSWERS = {
     GOOD: f"certificate.pem: good\n\tThis Update: {UPDATE}\n",
     REVOKED: (
         f"certificate.pem: revoked\n\tThis Update: {UPDATE}\n"
-        "\tRevocation Time: Dec  1 00:00:00 2026 GMT\n"
+        f"\tRevocation Time: {REVOKED_AT}\n"
     ),
     UNKNOWN: f"certificate.pem: unknown\n\tThis Update: {UPDATE}\n",
     SILENT: "",
@@ -70,6 +79,7 @@ def printed(
     aki: bytes = b"",
     start: str = "2026-02-02 09:00:00Z",
     end: str = "2027-02-02 09:00:00Z",
+    policies: tuple[str, ...] = (),
 ) -> str:
     """What openssl prints for one certificate with the given names and extensions."""
     lines = [
@@ -88,6 +98,10 @@ def printed(
         lines += ["X509v3 Subject Key Identifier: ", f"    {hexadecimal(ski)}"]
     if aki:
         lines += ["X509v3 Authority Key Identifier: ", f"    {hexadecimal(aki)}"]
+    if policies:
+        lines.append("X509v3 Certificate Policies: ")
+        for policy in policies:
+            lines += [f"    Policy: {policy}", "      CPS: https://cps.example"]
     return "".join(f"{line}\n" for line in lines)
 
 
@@ -97,12 +111,14 @@ PRINTED = {
         "CN=CA G1,O=DigitalSign,C=PT",
         ca_issuers=ADDRESS,
         ocsp=GOOD,
+        policies=(PERSON_POLICY,),
     ),
     SEAL: printed(
         "CN=A SEAL,O=A Provider,C=PT",
         "CN=CA G1,O=DigitalSign,C=PT",
         ca_issuers=ADDRESS,
         ocsp=REVOKED,
+        policies=(OTHER_POLICY, ORGANISATION_POLICY),
     ),
     UNKNOWN_SEAL: printed(
         "CN=A SEAL,O=A Provider,C=PT",
@@ -127,6 +143,24 @@ PRINTED = {
         ca_issuers=ADDRESS,
         ocsp=GOOD,
     ),
+    POLICY_PERSON: printed(
+        "CN=A SEAL,O=A Provider,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
+        ca_issuers=ADDRESS,
+        ocsp=GOOD,
+        policies=("0.4.0.194112.1.0",),
+    ),
+    NAMED_SEAL: printed(
+        "CN=ADA BYRON,GN=ADA,SN=BYRON,C=PT",
+        "CN=CA G1,O=DigitalSign,C=PT",
+        ca_issuers=ADDRESS,
+        ocsp=GOOD,
+        policies=(ORGANISATION_POLICY,),
+    ),
+    PIVOT_SIGNER: printed(
+        "CN=A SEAL,O=The Commission,C=BE",
+        "CN=CA G1,O=DigitalSign,C=PT",
+    ),
     WITHOUT_ADDRESS: printed("CN=A SEAL,C=PT", "CN=CA G1,O=DigitalSign,C=PT"),
     WITH_LDAP_ADDRESS: printed(
         "CN=A SEAL,C=PT",
@@ -150,6 +184,7 @@ def list_file(signer: bytes, named: list[bytes], held: list[bytes]) -> bytes:
     payload = {
         "LoTE": {
             "ListAndSchemeInformation": {
+                "LoTESequenceNumber": 7,
                 "PointersToOtherLoTE": [
                     {
                         "LoTELocation": LIST_ADDRESS,
@@ -161,21 +196,34 @@ def list_file(signer: bytes, named: list[bytes], held: list[bytes]) -> bytes:
                             }
                         ],
                     }
-                ]
+                ],
             },
             "TrustedEntitiesList": [
                 {
+                    "TrustedEntityInformation": {
+                        "TEName": [{"lang": "en", "value": "A Provider"}],
+                        "TEAddress": {
+                            "TEPostalAddress": [{"lang": "en", "Country": "PT"}]
+                        },
+                    },
                     "TrustedEntityServices": [
                         {
                             "ServiceInformation": {
+                                "ServiceName": [
+                                    {"lang": "en", "value": "A wallet solution"}
+                                ],
+                                "ServiceTypeIdentifier": (
+                                    "http://uri.etsi.org/19602/SvcType/"
+                                    "WalletSolution/Issuance"
+                                ),
                                 "ServiceDigitalIdentity": {
                                     "X509Certificates": [
                                         {"val": listed(der)} for der in held
                                     ]
-                                }
+                                },
                             }
                         }
-                    ]
+                    ],
                 }
             ],
         }
@@ -183,15 +231,40 @@ def list_file(signer: bytes, named: list[bytes], held: list[bytes]) -> bytes:
     return b".".join([encoded(header), encoded(payload), b"signature"])
 
 
-EUROPEAN = """<?xml version="1.0"?>
+ENTRY_REFERENCE = {
+    "list": "WALLET",
+    "country": "PT",
+    "organisation": "A Provider",
+    "service": "A wallet solution",
+    "service_type": "WalletSolution/Issuance",
+}
+
+
+EUROPEAN = f"""<?xml version="1.0"?>
 <TrustServiceStatusList xmlns="http://uri.etsi.org/02231/v2#"
-    xmlns:ns3="http://uri.etsi.org/02231/v2/additionaltypes#">
+    xmlns:ns3="http://uri.etsi.org/02231/v2/additionaltypes#"
+    xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
   <SchemeInformation>
     <TSLSequenceNumber>399</TSLSequenceNumber>
     <ListIssueDateTime>2026-12-01T15:50:51Z</ListIssueDateTime>
     <SchemeTerritory>EU</SchemeTerritory>
+    <SchemeInformationURI>
+      <URI xml:lang="en">{PIVOT_ADDRESS}</URI>
+      <URI xml:lang="en">{SILENT_PIVOT_ADDRESS}</URI>
+      <URI xml:lang="en">https://lists.example/pivot-lotl-explanation.html</URI>
+      <URI xml:lang="en">https://lists.example/eu-lotl.xml</URI>
+    </SchemeInformationURI>
   </SchemeInformation>
   <PointersToOtherTSL>
+    <OtherTSLPointer>
+      <TSLLocation>{chains.LOTL_ADDRESS}</TSLLocation>
+      <ServiceDigitalIdentities>
+        <ServiceDigitalIdentity>
+          <DigitalId><X509Certificate>{listed(PERSON)}</X509Certificate></DigitalId>
+          <DigitalId><X509Certificate>{listed(SEAL)}</X509Certificate></DigitalId>
+        </ServiceDigitalIdentity>
+      </ServiceDigitalIdentities>
+    </OtherTSLPointer>
     <OtherTSLPointer>
       <TSLLocation>https://lists.example/pt.pdf</TSLLocation>
       <AdditionalInformation>
@@ -227,6 +300,50 @@ EUROPEAN = """<?xml version="1.0"?>
       </AdditionalInformation>
     </OtherTSLPointer>
   </PointersToOtherTSL>
+  <ds:Signature>
+    <ds:KeyInfo>
+      <ds:X509Data>
+        <ds:X509Certificate>{listed(PERSON)}</ds:X509Certificate>
+      </ds:X509Data>
+    </ds:KeyInfo>
+  </ds:Signature>
+</TrustServiceStatusList>
+"""
+
+PIVOT = f"""<?xml version="1.0"?>
+<TrustServiceStatusList xmlns="http://uri.etsi.org/02231/v2#"
+    xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+  <SchemeInformation>
+    <TSLSequenceNumber>282</TSLSequenceNumber>
+    <ListIssueDateTime>2021-02-09T09:00:00Z</ListIssueDateTime>
+    <SchemeTerritory>EU</SchemeTerritory>
+  </SchemeInformation>
+  <PointersToOtherTSL>
+    <OtherTSLPointer>
+      <TSLLocation>{chains.LOTL_ADDRESS}</TSLLocation>
+      <ServiceDigitalIdentities>
+        <ServiceDigitalIdentity>
+          <DigitalId><X509Certificate>{listed(PERSON)}</X509Certificate></DigitalId>
+          <DigitalId><X509Certificate>{listed(OTHER)}</X509Certificate></DigitalId>
+        </ServiceDigitalIdentity>
+      </ServiceDigitalIdentities>
+    </OtherTSLPointer>
+    <OtherTSLPointer>
+      <TSLLocation>https://lists.example/pt.xml</TSLLocation>
+      <ServiceDigitalIdentities>
+        <ServiceDigitalIdentity>
+          <DigitalId><X509Certificate>{listed(CA)}</X509Certificate></DigitalId>
+        </ServiceDigitalIdentity>
+      </ServiceDigitalIdentities>
+    </OtherTSLPointer>
+  </PointersToOtherTSL>
+  <ds:Signature>
+    <ds:KeyInfo>
+      <ds:X509Data>
+        <ds:X509Certificate>{listed(PIVOT_SIGNER)}</ds:X509Certificate>
+      </ds:X509Data>
+    </ds:KeyInfo>
+  </ds:Signature>
 </TrustServiceStatusList>
 """
 
@@ -397,14 +514,25 @@ class RevocationTest(unittest.TestCase):
             {
                 "answer": "good",
                 "this_update": UPDATE,
+                "address": GOOD,
                 "responder_signature": "not verified",
             },
         )
 
-    def test_a_revoked_answer(self) -> None:
+    def test_a_revoked_answer_and_its_revocation_time(self) -> None:
         self.assertEqual(
-            chains.revocation(SEAL, CA, REVOKED, openssl())["answer"], "revoked"
+            chains.revocation(SEAL, CA, REVOKED, openssl()),
+            {
+                "answer": "revoked",
+                "this_update": UPDATE,
+                "revoked_at": REVOKED_AT,
+                "address": REVOKED,
+                "responder_signature": "not verified",
+            },
         )
+
+    def test_no_revocation_time_for_an_answer_that_is_not_revoked(self) -> None:
+        self.assertNotIn("revoked_at", chains.revocation(PERSON, CA, GOOD, openssl()))
 
     def test_an_unknown_answer(self) -> None:
         self.assertEqual(
@@ -414,7 +542,7 @@ class RevocationTest(unittest.TestCase):
     def test_a_responder_that_answers_nothing(self) -> None:
         self.assertEqual(
             chains.revocation(SILENT_SEAL, CA, SILENT, openssl()),
-            {"reason": "the OCSP responder gave no answer"},
+            {"reason": "the OCSP responder gave no answer", "address": SILENT},
         )
 
     def test_a_certificate_without_a_responder(self) -> None:
@@ -639,6 +767,52 @@ class RecordTest(unittest.TestCase):
         )
 
 
+class PolicyTest(unittest.TestCase):
+    def test_the_policy_identifiers_of_a_certificate(self) -> None:
+        self.assertEqual(
+            chains.policy_identifiers(PRINTED[SEAL]),
+            [OTHER_POLICY, ORGANISATION_POLICY],
+        )
+
+    def test_no_policy_identifier_without_the_extension(self) -> None:
+        self.assertEqual(chains.policy_identifiers(PRINTED[ENTRY_PERSON]), [])
+
+    def test_a_natural_person_policy_decides_the_type(self) -> None:
+        self.assertEqual(
+            chains.certificate_type([PERSON_POLICY], "CN=A SEAL,O=A Provider,C=PT"),
+            ("natural person", "policy"),
+        )
+
+    def test_an_organisation_policy_decides_the_type(self) -> None:
+        self.assertEqual(
+            chains.certificate_type(
+                [ORGANISATION_POLICY], "CN=ADA BYRON,GN=ADA,SN=BYRON,C=PT"
+            ),
+            ("organisation", "policy"),
+        )
+
+    def test_the_first_of_the_four_policies_decides_the_type(self) -> None:
+        self.assertEqual(
+            chains.certificate_type(
+                [OTHER_POLICY, PERSON_POLICY, ORGANISATION_POLICY],
+                "CN=A SEAL,O=A Provider,C=PT",
+            ),
+            ("natural person", "policy"),
+        )
+
+    def test_the_subject_decides_the_type_without_a_policy(self) -> None:
+        self.assertEqual(
+            chains.certificate_type([], "CN=ADA BYRON,GN=ADA,SN=BYRON,C=PT"),
+            ("natural person", "subject"),
+        )
+
+    def test_the_subject_decides_the_type_under_another_policy(self) -> None:
+        self.assertEqual(
+            chains.certificate_type([OTHER_POLICY], "CN=A SEAL,O=A Provider,C=PT"),
+            ("organisation", "subject"),
+        )
+
+
 class CertificateRecordTest(unittest.TestCase):
     def test_the_type_and_the_period_of_an_organisations_certificate(self) -> None:
         record = chains.certificate_record(
@@ -659,6 +833,45 @@ class CertificateRecordTest(unittest.TestCase):
             chains.Lists(ET.fromstring(EUROPEAN)),
         )
         self.assertEqual(record["type"], "natural person")
+
+    def test_the_policies_and_the_type_a_policy_decided(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, signed=["WALLET"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["policies"], [OTHER_POLICY, ORGANISATION_POLICY])
+        self.assertEqual(record["type_from"], "policy")
+
+    def test_the_type_a_subject_decided_without_a_policy(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(ENTRY_PERSON, listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["policies"], [])
+        self.assertEqual(record["type"], "natural person")
+        self.assertEqual(record["type_from"], "subject")
+
+    def test_the_entry_references_of_a_certificate(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, listed=["PID"], entries=[dict(ENTRY_REFERENCE)]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["entries"], [ENTRY_REFERENCE])
+
+    def test_no_entries_for_a_certificate_no_entry_holds(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(SEAL, signed=["WALLET"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertNotIn("entries", record)
 
     def test_the_lists_a_certificate_signed_and_the_lists_that_name_it(self) -> None:
         record = chains.certificate_record(
@@ -703,6 +916,8 @@ class CertificateRecordTest(unittest.TestCase):
             {
                 "answer": "revoked",
                 "this_update": UPDATE,
+                "revoked_at": REVOKED_AT,
+                "address": REVOKED,
                 "responder_signature": "not verified",
             },
         )
@@ -740,6 +955,29 @@ class PrivacyTest(unittest.TestCase):
             chains.Lists(ET.fromstring(EUROPEAN)),
         )
         self.assertNotIn("subject", record)
+
+    def test_no_subject_of_an_entry_certificate_a_policy_calls_a_person(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(POLICY_PERSON, listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["type"], "natural person")
+        self.assertEqual(record["type_from"], "policy")
+        self.assertNotIn("subject", record)
+
+    def test_no_subject_of_an_entry_certificate_named_after_a_person(self) -> None:
+        record = chains.certificate_record(
+            chains.Certificate(NAMED_SEAL, listed=["PID"]),
+            fetch({}),
+            openssl(),
+            chains.Lists(ET.fromstring(EUROPEAN)),
+        )
+        self.assertEqual(record["type"], "organisation")
+        self.assertEqual(record["type_from"], "policy")
+        self.assertNotIn("subject", record)
+        self.assertNotIn("BYRON", json.dumps(record))
 
     def test_no_subject_of_a_certificate_a_pointer_names(self) -> None:
         record = chains.certificate_record(
@@ -794,8 +1032,56 @@ class StoredTest(unittest.TestCase):
             ]
         }
         self.assertEqual(
-            chains.service_certificates(lote),
-            [listed(SEAL), listed(ENTRY_PERSON), listed(OTHER)],
+            [value for value, _ in chains.service_certificates(lote, "PID")],
+            [listed(SEAL), listed(ENTRY_PERSON), listed(OTHER), listed(SEAL)],
+        )
+
+    def test_the_entry_reference_of_each_service_certificate(self) -> None:
+        lote: dict[str, object] = {
+            "TrustedEntitiesList": [
+                {
+                    "TrustedEntityInformation": {
+                        "TEName": [
+                            {"lang": "pt", "value": "Um fornecedor"},
+                            {"lang": "en", "value": "A Provider"},
+                        ],
+                        "TEAddress": {
+                            "TEPostalAddress": [{"lang": "en", "Country": "PT"}]
+                        },
+                    },
+                    "TrustedEntityServices": [
+                        {
+                            "ServiceInformation": {
+                                "ServiceName": [
+                                    {"lang": "pt", "value": "Emissao de PID"},
+                                    {"lang": "en", "value": "PID issuance"},
+                                ],
+                                "ServiceTypeIdentifier": (
+                                    "http://uri.etsi.org/19602/SvcType/PID/Issuance"
+                                ),
+                                "ServiceDigitalIdentity": {
+                                    "X509Certificates": [{"val": listed(SEAL)}]
+                                },
+                            }
+                        }
+                    ],
+                }
+            ]
+        }
+        self.assertEqual(
+            chains.service_certificates(lote, "PID"),
+            [
+                (
+                    listed(SEAL),
+                    {
+                        "list": "PID",
+                        "country": "PT",
+                        "organisation": "A Provider",
+                        "service": "PID issuance",
+                        "service_type": "PID/Issuance",
+                    },
+                )
+            ],
         )
 
     def test_the_certificates_the_pointer_to_one_address_names(self) -> None:
@@ -827,7 +1113,9 @@ class StoredTest(unittest.TestCase):
                 list_file(PERSON, [PERSON, SEAL], [SEAL, ENTRY_PERSON])
             )
             found = chains.stored_certificates(
-                root, {"WALLET": {"address": f"200 {LIST_ADDRESS}"}}
+                root,
+                {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
+                "the EU list of trusted lists did not answer with a list",
             )
         self.assertEqual(
             {
@@ -841,6 +1129,22 @@ class StoredTest(unittest.TestCase):
             },
         )
 
+    def test_the_entry_reference_of_a_stored_certificate(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "WALLET").mkdir(parents=True)
+            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [], [SEAL])
+            )
+            found = chains.stored_certificates(
+                root,
+                {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
+                "the EU list of trusted lists did not answer with a list",
+            )
+        self.assertEqual(
+            found[hashlib.sha256(SEAL).hexdigest()].entries, [ENTRY_REFERENCE]
+        )
+
     def test_a_certificate_a_list_holds_twice_names_the_list_once(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
@@ -849,11 +1153,14 @@ class StoredTest(unittest.TestCase):
                 list_file(PERSON, [SEAL, SEAL], [SEAL, SEAL])
             )
             found = chains.stored_certificates(
-                root, {"WALLET": {"address": f"200 {LIST_ADDRESS}"}}
+                root,
+                {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
+                "the EU list of trusted lists did not answer with a list",
             )
         certificate = found[hashlib.sha256(SEAL).hexdigest()]
         self.assertEqual(certificate.may_sign, ["WALLET"])
         self.assertEqual(certificate.listed, ["WALLET"])
+        self.assertEqual(certificate.entries, [ENTRY_REFERENCE])
 
     def test_the_bytes_of_a_stored_certificate(self) -> None:
         with tempfile.TemporaryDirectory() as name:
@@ -862,8 +1169,236 @@ class StoredTest(unittest.TestCase):
             (root / "archive" / "PID" / "2026-12-10T010722Z-list.json").write_bytes(
                 list_file(PERSON, [], [SEAL])
             )
-            found = chains.stored_certificates(root, {})
+            found = chains.stored_certificates(
+                root, {}, "the EU list of trusted lists did not answer with a list"
+            )
         self.assertEqual(found[hashlib.sha256(SEAL).hexdigest()].der, SEAL)
+
+    def test_where_each_stored_list_file_came_from(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "WALLET").mkdir(parents=True)
+            body = list_file(PERSON, [], [SEAL])
+            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+                body
+            )
+            found = chains.stored_lists(
+                root, {"WALLET": {"address": f"200 {LIST_ADDRESS}"}}
+            )
+        self.assertEqual(
+            found,
+            {
+                "WALLET": {
+                    "address": LIST_ADDRESS,
+                    "file": "archive/WALLET/2026-12-10T010722Z-list.json",
+                    "sequence": "7",
+                    "sha256": hashlib.sha256(body).hexdigest(),
+                }
+            },
+        )
+
+    def test_a_stored_file_that_is_not_a_list_of_trusted_entities(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "WALLET").mkdir(parents=True)
+            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+                b"<html>Service unavailable"
+            )
+            found = chains.stored_lists(root, {})
+        self.assertEqual(found["WALLET"]["sequence"], "")
+
+    def test_the_newest_stored_file_is_the_one_read(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "WALLET").mkdir(parents=True)
+            (root / "archive" / "WALLET" / "2026-12-09T010722Z-list.json").write_bytes(
+                list_file(OTHER, [], [])
+            )
+            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [], [])
+            )
+            (
+                root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json.headers"
+            ).write_text("Content-Type: application/json\n")
+            found = chains.stored_certificates(
+                root, {}, "the EU list of trusted lists did not answer with a list"
+            )
+        self.assertEqual(list(found), [hashlib.sha256(PERSON).hexdigest()])
+
+
+class EuropeanTest(unittest.TestCase):
+    def test_the_signer_and_the_certificates_the_eu_list_names(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            found = chains.stored_certificates(Path(name), {}, ET.fromstring(EUROPEAN))
+        self.assertEqual(
+            {key: (value.signed, value.may_sign) for key, value in found.items()},
+            {
+                hashlib.sha256(PERSON).hexdigest(): (["LOTL"], ["LOTL"]),
+                hashlib.sha256(SEAL).hexdigest(): ([], ["LOTL"]),
+            },
+        )
+
+    def test_the_eu_list_is_added_to_the_record_of_a_wallet_list_certificate(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "archive" / "WALLET").mkdir(parents=True)
+            (root / "archive" / "WALLET" / "2026-12-10T010722Z-list.json").write_bytes(
+                list_file(PERSON, [PERSON, SEAL], [])
+            )
+            found = chains.stored_certificates(
+                root,
+                {"WALLET": {"address": f"200 {LIST_ADDRESS}"}},
+                ET.fromstring(EUROPEAN),
+            )
+        certificate = found[hashlib.sha256(PERSON).hexdigest()]
+        self.assertEqual(certificate.signed, ["WALLET", "LOTL"])
+        self.assertEqual(certificate.may_sign, ["WALLET", "LOTL"])
+
+    def test_the_certificate_of_one_lists_xml_signature(self) -> None:
+        self.assertEqual(chains.signature_certificate(ET.fromstring(EUROPEAN)), PERSON)
+
+    def test_a_list_whose_xml_signature_names_no_certificate(self) -> None:
+        self.assertEqual(chains.signature_certificate(ET.fromstring(PORTUGAL)), b"")
+
+    def test_the_certificates_of_the_pointer_to_one_address(self) -> None:
+        self.assertEqual(
+            chains.pointer_identities(ET.fromstring(PIVOT), chains.LOTL_ADDRESS),
+            [PERSON, OTHER],
+        )
+
+
+class PivotTest(unittest.TestCase):
+    def test_the_pivot_addresses_one_list_names(self) -> None:
+        self.assertEqual(
+            chains.pivot_addresses(ET.fromstring(EUROPEAN)),
+            [PIVOT_ADDRESS, SILENT_PIVOT_ADDRESS],
+        )
+
+    def test_a_list_that_names_no_pivot(self) -> None:
+        self.assertEqual(chains.pivot_addresses(ET.fromstring(PORTUGAL)), [])
+
+    def test_the_facts_and_the_fingerprints_of_one_pivot(self) -> None:
+        self.assertEqual(
+            chains.pivot_record(fetch({PIVOT_ADDRESS: PIVOT.encode()}), PIVOT_ADDRESS),
+            {
+                "address": PIVOT_ADDRESS,
+                "sequence": "282",
+                "issued": "2021-02-09T09:00:00Z",
+                "sha256": hashlib.sha256(PIVOT.encode()).hexdigest(),
+                "signed_by": hashlib.sha256(PIVOT_SIGNER).hexdigest(),
+                "may_sign": [
+                    hashlib.sha256(PERSON).hexdigest(),
+                    hashlib.sha256(OTHER).hexdigest(),
+                ],
+            },
+        )
+
+    def test_a_pivot_that_does_not_answer(self) -> None:
+        self.assertEqual(
+            chains.pivot_record(fetch({}), PIVOT_ADDRESS),
+            {
+                "address": PIVOT_ADDRESS,
+                "reason": "the pivot address did not answer with a list",
+            },
+        )
+
+    def test_a_pivot_that_is_not_xml(self) -> None:
+        self.assertEqual(
+            chains.pivot_record(
+                fetch({PIVOT_ADDRESS: b"<html>Service unavailable"}), PIVOT_ADDRESS
+            ),
+            {
+                "address": PIVOT_ADDRESS,
+                "reason": "the pivot address did not answer with a list",
+            },
+        )
+
+    def test_a_certificate_only_a_pivot_names_has_no_record(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            found = chains.stored_certificates(Path(name), {}, ET.fromstring(EUROPEAN))
+        self.assertNotIn(hashlib.sha256(PIVOT_SIGNER).hexdigest(), found)
+
+
+class SourceTest(unittest.TestCase):
+    def test_where_one_trusted_list_came_from(self) -> None:
+        root, source = chains.trusted_list(
+            fetch({"https://lists.example/pt.xml": PORTUGAL.encode()}),
+            "https://lists.example/pt.xml",
+            "the national trusted list did not answer with a list",
+        )
+        self.assertIsInstance(root, ET.Element)
+        self.assertEqual(
+            source,
+            chains.Source(
+                territory="PT",
+                address="https://lists.example/pt.xml",
+                sequence="122",
+                issued="2026-10-27T16:06:35Z",
+                sha256=hashlib.sha256(PORTUGAL.encode()).hexdigest(),
+            ),
+        )
+
+    def test_the_source_of_a_list_that_did_not_answer(self) -> None:
+        root, source = chains.trusted_list(
+            fetch({}),
+            "https://lists.example/pt.xml",
+            "the national trusted list did not answer with a list",
+        )
+        self.assertEqual(root, "the national trusted list did not answer with a list")
+        self.assertEqual(source, chains.Source(address="https://lists.example/pt.xml"))
+
+    def test_the_national_list_read_for_one_certificate(self) -> None:
+        lists = chains.Lists(ET.fromstring(EUROPEAN))
+        chains.listing(
+            CA,
+            chains.Details(
+                subject="CN=CA G1,O=DigitalSign,C=PT",
+                issuer="CN=ROOT,C=PT",
+                ski=SKI,
+                aki=AKI,
+            ),
+            lists,
+            fetch({"https://lists.example/pt.xml": PORTUGAL.encode()}),
+        )
+        self.assertEqual(
+            lists.sources["PT"].sha256, hashlib.sha256(PORTUGAL.encode()).hexdigest()
+        )
+
+    def test_a_national_list_that_did_not_answer_is_not_a_source(self) -> None:
+        lists = chains.Lists(ET.fromstring(EUROPEAN))
+        chains.listing(
+            CA,
+            chains.Details(
+                subject="CN=CA G1,O=DigitalSign,C=PT",
+                issuer="CN=ROOT,C=PT",
+                ski=SKI,
+                aki=AKI,
+            ),
+            lists,
+            fetch({}),
+        )
+        self.assertEqual(lists.sources, {})
+
+    def test_the_record_of_one_source(self) -> None:
+        self.assertEqual(
+            chains.source_record(
+                chains.Source(
+                    territory="EU",
+                    address=chains.LOTL_ADDRESS,
+                    sequence="399",
+                    issued="2026-12-01T15:50:51Z",
+                    sha256="a" * 64,
+                )
+            ),
+            {
+                "address": chains.LOTL_ADDRESS,
+                "sequence": "399",
+                "issued": "2026-12-01T15:50:51Z",
+                "sha256": "a" * 64,
+            },
+        )
 
 
 class ReasonTest(unittest.TestCase):
@@ -919,13 +1454,15 @@ class ReasonTest(unittest.TestCase):
 
     def test_a_list_of_trusted_lists_that_answers_404(self) -> None:
         self.assertEqual(
-            chains.european_list(fetch({})),
+            chains.european_list(fetch({}))[0],
             "the EU list of trusted lists did not answer with a list",
         )
 
     def test_a_list_of_trusted_lists_that_is_not_xml(self) -> None:
         self.assertEqual(
-            chains.european_list(fetch({chains.LOTL: b"<html>Service unavailable"})),
+            chains.european_list(
+                fetch({chains.LOTL_ADDRESS: b"<html>Service unavailable"})
+            )[0],
             "the EU list of trusted lists did not answer with a list",
         )
 

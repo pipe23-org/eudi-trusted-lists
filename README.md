@@ -29,15 +29,24 @@ A second run with no change:
 - `checks.jsonl`: one line per run, with the UTC time, whether anything changed, and the recorded values.
 - `archive/<list>/<time>-<file name>`: a list file as received, stored when the status is 200 and the `list` value differs from the previous run's. `<time>` is the UTC time of the run and `<file name>` is the last segment of the list address.
 - `archive/<list>/<time>-<file name>.headers`: the response headers of the request that fetched the file beside it, one `name: value` line per header, in the order received.
-- `chains.json`: one record per certificate of the newest stored file of each production list, keyed by SHA-256. The certificates are the one that signed the file, the ones the file names in the pointer to the list's own address, and the ones of its entries' services. `chains.py` rewrites the file each run. A record has:
-  - `type`: `organisation` or `natural person`.
-  - `from`, `until`: the validity dates.
-  - `signed`, `may_sign`, `listed`: the lists the certificate signed, the lists that name it in their pointer, and the lists whose entries hold it.
-  - `issuer`: the certificate at the CA Issuers address of the Authority Information Access extension.
-  - `signature`: whether `openssl verify` accepts the signature under that issuer.
-  - `list`: each service of the issuer's national trusted list that names the issuer certificate, with the sequence number and the issue time of that list and of the EU list of trusted lists.
-  - `revocation`: the answer of the OCSP responder the certificate names, with the responder's This Update time.
-  - `subject`: the subject of an entry's certificate that belongs to an organisation.
+- `chains.json`: where each file read in the run came from, the pivot versions of the EU list of trusted lists, and one record per certificate of the newest stored file of each production list and of the EU list of trusted lists. The certificates are the one that signed each list, the ones each list names in the pointer to its own address, and the ones of the production lists' entries' services. `chains.py` rewrites the file each run. The file has:
+  - `format`: `1`. A change in the meaning of a field increases it.
+  - `recorded`: the UTC time of the run.
+  - `sources.lists`: for each production list with a stored file, the list address from `state.json`, the stored file's path in the repository, the list's sequence number and the SHA-256 of the file.
+  - `sources.trusted_lists`: for each trusted list read in the run, by territory and `EU` for the EU list of trusted lists, its address, sequence number, issue time and the SHA-256 of the bytes fetched.
+  - `sources.trusted_lists.EU.pivots`: one entry per pivot version the EU list of trusted lists names, with its address, sequence number, issue time, SHA-256, the SHA-256 of the certificate in its XML signature as `signed_by`, and the SHA-256 of each certificate of its pointer to the EU list as `may_sign`. A pivot that was not read has its address and a `reason`.
+  - `certificates`: one record per certificate, keyed by SHA-256. A record has:
+    - `type`: `organisation` or `natural person`.
+    - `type_from`: `policy` when a certificate policy decided the type, `subject` when the subject's name attributes did.
+    - `from`, `until`: the validity dates.
+    - `policies`: the identifiers of the Certificate Policies extension, as dotted strings.
+    - `signed`, `may_sign`, `listed`: the lists the certificate signed, the lists that name it in their pointer, and the lists whose entries hold it. `LOTL` is the EU list of trusted lists.
+    - `entries`: one object per service of an entry that holds the certificate, with the list, the country, the organisation, the service and the service type.
+    - `issuer`: the certificate at the CA Issuers address of the Authority Information Access extension.
+    - `signature`: whether `openssl verify` accepts the signature under that issuer.
+    - `list`: each service of the issuer's national trusted list that names the issuer certificate, with the sequence number and the issue time of that list and of the EU list of trusted lists.
+    - `revocation`: the answer of the OCSP responder the certificate names, the address asked, the responder's This Update time, and the revocation time when the answer is `revoked`.
+    - `subject`: the subject of an entry's certificate that belongs to an organisation.
 - `page/template.html`, `page/basemap.json`: the page's template and its map of country outlines, from Natural Earth. The page shows the production lists: a map with one tab per list, and a table of each list's entries in which an entry opens to its certificates, their chains and its addresses.
 - `site/`: the page as built. Git ignores it.
 - `reports/`: one Markdown file per changed list, written by `check.py` and not committed.

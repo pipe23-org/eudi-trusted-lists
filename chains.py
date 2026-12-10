@@ -1,12 +1,14 @@
 """Usage: python3 chains.py
 
-Writes chains.json from the newest stored file of each production list: for
-every certificate that signed one of those files, every certificate they name
-in the pointer to their own address and every certificate of a service of one
-of their entries, the type and the period of the certificate, the issuer
-certificate, the signature under it, the services of the issuer's national
-trusted list that name it, and the answer of its OCSP responder. Needs the
-openssl command.
+Writes chains.json from the newest stored file of each production list and the
+EU list of trusted lists: for every certificate that signed one of those
+lists, every certificate they name in the pointer to their own address and
+every certificate of a service of one of their entries, the type and the
+period of the certificate, its certificate policies, where it is listed, the
+issuer certificate, the signature under it, the services of the issuer's
+national trusted list that name it, and the answer of its OCSP responder. It
+also records where each file read in the run came from and the pivot versions
+of the EU list of trusted lists. Needs the openssl command.
 """
 
 import base64
@@ -25,20 +27,28 @@ from urllib.parse import urlsplit
 
 import check
 
-LOTL = "https://ec.europa.eu/tools/lotl/eu-lotl.xml"
+FORMAT = 1
+LOTL = "LOTL"
+LOTL_ADDRESS = "https://ec.europa.eu/tools/lotl/eu-lotl.xml"
 CERTIFICATE_LIMIT = 1_000_000
 LIST_LIMIT = 5_000_000
 NS = "{http://uri.etsi.org/02231/v2#}"
 TYPES = "{http://uri.etsi.org/02231/v2/additionaltypes#}"
 LANG = "{http://www.w3.org/XML/1998/namespace}"
+SIGNATURE = "{http://www.w3.org/2000/09/xmldsig#}"
 XML_LIST = "application/vnd.etsi.tsl+xml"
+EXTENSIONS = "subjectKeyIdentifier,authorityKeyIdentifier,authorityInfoAccess,certificatePolicies"
 LIST_CODES = {"GR": "EL", "GB": "UK"}
+PERSON_POLICIES = ("0.4.0.194112.1.0", "0.4.0.194112.1.2")
+ORGANISATION_POLICIES = ("0.4.0.194112.1.1", "0.4.0.194112.1.3")
 PEM_CERTIFICATE = re.compile(
     r"-----BEGIN CERTIFICATE-----(.*?)-----END CERTIFICATE-----", re.DOTALL
 )
 PERSON_NAME = re.compile(r"(?:^|,)(?:GN|SN)=")
+POLICY = re.compile(r"^ *Policy: *(.+?) *$", re.MULTILINE)
 OCSP_ANSWER = re.compile(r"^.+: (good|revoked|unknown)$", re.MULTILINE)
 OCSP_UPDATE = re.compile(r"This Update: *(.+)")
+OCSP_REVOKED_AT = re.compile(r"Revocation Time: *(.+)")
 
 Openssl = Callable[[list[str], bytes], tuple[int, str]]
 
@@ -53,6 +63,7 @@ class Details:
     end: str = ""
     ski: bytes = b""
     aki: bytes = b""
+    policies: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -61,6 +72,16 @@ class Certificate:
     signed: list[str] = field(default_factory=list)
     may_sign: list[str] = field(default_factory=list)
     listed: list[str] = field(default_factory=list)
+    entries: list[dict[str, str]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Source:
+    territory: str = ""
+    address: str = ""
+    sequence: str = ""
+    issued: str = ""
+    sha256: str = ""
 
 
 @dataclass(frozen=True)
@@ -84,6 +105,7 @@ class Scheme:
 class Lists:
     european: ET.Element | str
     national: dict[str, ET.Element | str] = field(default_factory=dict)
+    sources: dict[str, Source] = field(default_factory=dict)
 
 
 def run_openssl(arguments: list[str], stdin: bytes = b"") -> tuple[int, str]:
@@ -112,6 +134,21 @@ def access_address(printed: str, label: str) -> str:
 def subject_type(subject: str) -> str:
     """`natural person` for a subject with a given name or a surname, else `organisation`."""
     return "natural person" if PERSON_NAME.search(subject) else "organisation"
+
+
+def policy_identifiers(printed: str) -> list[str]:
+    """The identifiers of a printed certificate's Certificate Policies extension."""
+    return list(POLICY.findall(printed))
+
+
+def certificate_type(policies: list[str], subject: str) -> tuple[str, str]:
+    """The type of one certificate and whether its policy or its subject decided."""
+    for policy in policies:
+        if policy in PERSON_POLICIES:
+            return "natural person", "policy"
+        if policy in ORGANISATION_POLICIES:
+            return "organisation", "policy"
+    return subject_type(subject), "subject"
 
 
 def key_identifier(printed: str, label: str) -> bytes:
@@ -144,7 +181,7 @@ def read_certificate(der: bytes, openssl: Openssl) -> Details:
             "-dateopt",
             "iso_8601",
             "-ext",
-            "subjectKeyIdentifier,authorityKeyIdentifier,authorityInfoAccess",
+            EXTENSIONS,
         ],
         der,
     )
@@ -160,6 +197,7 @@ def read_certificate(der: bytes, openssl: Openssl) -> Details:
         end=fields.get("notAfter", "")[:10],
         ski=key_identifier(printed, "Subject"),
         aki=key_identifier(printed, "Authority"),
+        policies=policy_identifiers(printed),
     )
 
 
@@ -269,31 +307,61 @@ def revocation(
         )
     answer = OCSP_ANSWER.search(printed)
     if answer is None:
-        return {"reason": "the OCSP responder gave no answer"}
+        return {
+            "reason": "the OCSP responder gave no answer",
+            "address": responder,
+        }
     update = OCSP_UPDATE.search(printed)
-    return {
+    revoked_at = OCSP_REVOKED_AT.search(printed)
+    record: dict[str, object] = {
         "answer": answer.group(1),
         "this_update": update.group(1).strip() if update else "",
-        "responder_signature": "not verified",
     }
+    if answer.group(1) == "revoked":
+        record["revoked_at"] = revoked_at.group(1).strip() if revoked_at else ""
+    record["address"] = responder
+    record["responder_signature"] = "not verified"
+    return record
 
 
-def trusted_list(fetch: check.Fetch, address: str, reason: str) -> ET.Element | str:
-    """The root element of the trusted list at one address, else the given reason."""
+def trusted_list(
+    fetch: check.Fetch, address: str, reason: str
+) -> tuple[ET.Element | str, Source]:
+    """The root element of the trusted list at one address and where it came from, else the given reason."""
     body = fetched(fetch, address, LIST_LIMIT)
     if body is None:
-        return reason
+        return reason, Source(address=address)
     try:
-        return ET.fromstring(body)
+        root = ET.fromstring(body)
     except ET.ParseError:
-        return reason
+        return reason, Source(address=address)
+    scheme = scheme_facts(root)
+    return root, Source(
+        territory=scheme.territory,
+        address=address,
+        sequence=scheme.sequence,
+        issued=scheme.issued,
+        sha256=hashlib.sha256(body).hexdigest(),
+    )
 
 
-def european_list(fetch: check.Fetch) -> ET.Element | str:
+def european_list(fetch: check.Fetch) -> tuple[ET.Element | str, Source]:
     """The root element of the EU list of trusted lists, else the reason there is none."""
     return trusted_list(
-        fetch, LOTL, "the EU list of trusted lists did not answer with a list"
+        fetch,
+        LOTL_ADDRESS,
+        "the EU list of trusted lists did not answer with a list",
     )
+
+
+def source_record(source: Source) -> dict[str, object]:
+    """The address, the sequence number, the issue time and the SHA-256 of one trusted list."""
+    return {
+        "address": source.address,
+        "sequence": source.sequence,
+        "issued": source.issued,
+        "sha256": source.sha256,
+    }
 
 
 def english(element: ET.Element | None) -> str:
@@ -330,6 +398,57 @@ def scheme_facts(root: ET.Element) -> Scheme:
         sequence=information.findtext(NS + "TSLSequenceNumber") or "",
         issued=information.findtext(NS + "ListIssueDateTime") or "",
     )
+
+
+def signature_certificate(root: ET.Element) -> bytes:
+    """The certificate of one list's XML signature, empty when it names none."""
+    for signature in root.iter(SIGNATURE + "Signature"):
+        for information in signature.iter(SIGNATURE + "KeyInfo"):
+            for certificate in identifiers(information, SIGNATURE + "X509Certificate"):
+                return certificate
+    return b""
+
+
+def pointer_identities(root: ET.Element, address: str) -> list[bytes]:
+    """The certificate each pointer of one list to one address names, once each."""
+    found: list[bytes] = []
+    for pointer in root.iter(NS + "OtherTSLPointer"):
+        if (pointer.findtext(NS + "TSLLocation") or "") != address:
+            continue
+        found += identifiers(pointer, NS + "X509Certificate")
+    return list(dict.fromkeys(found))
+
+
+def pivot_addresses(root: ET.Element) -> list[str]:
+    """The addresses of the pivot versions one list names in its scheme information."""
+    information = root.find(f"{NS}SchemeInformation/{NS}SchemeInformationURI")
+    found: list[str] = []
+    for entry in information.iter(NS + "URI") if information is not None else ():
+        address = (entry.text or "").strip()
+        if address.endswith(".xml") and "pivot" in address:
+            found.append(address)
+    return list(dict.fromkeys(found))
+
+
+def pivot_record(fetch: check.Fetch, address: str) -> dict[str, object]:
+    """Where one pivot version came from and the fingerprints of the certificates it names."""
+    root, source = trusted_list(
+        fetch, address, "the pivot address did not answer with a list"
+    )
+    if isinstance(root, str):
+        return {"address": address, "reason": root}
+    signer = signature_certificate(root)
+    return {
+        "address": address,
+        "sequence": source.sequence,
+        "issued": source.issued,
+        "sha256": source.sha256,
+        "signed_by": hashlib.sha256(signer).hexdigest() if signer else "",
+        "may_sign": [
+            hashlib.sha256(der).hexdigest()
+            for der in pointer_identities(root, LOTL_ADDRESS)
+        ],
+    }
 
 
 def pointer_address(european: ET.Element, country: str) -> str:
@@ -391,9 +510,12 @@ def listing(
     if not address:
         return {"reason": "no trusted list for the issuer's country"}
     if address not in lists.national:
-        lists.national[address] = trusted_list(
+        read, source = trusted_list(
             fetch, address, "the national trusted list did not answer with a list"
         )
+        lists.national[address] = read
+        if not isinstance(read, str):
+            lists.sources[source.territory] = source
     root = lists.national[address]
     if isinstance(root, str):
         return {"reason": root}
@@ -453,16 +575,19 @@ def certificate_record(
 ) -> dict[str, object]:
     """The facts, the chain and the OCSP answer recorded for one certificate."""
     details = read_certificate(certificate.der, openssl)
-    kind = subject_type(details.subject)
+    kind, decided = certificate_type(details.policies, details.subject)
     record: dict[str, object] = {
         "type": kind,
+        "type_from": decided,
         "from": details.start,
         "until": details.end,
+        "policies": details.policies,
     }
     if (
         certificate.listed
         and not (certificate.signed or certificate.may_sign)
         and kind == "organisation"
+        and subject_type(details.subject) == "organisation"
     ):
         record["subject"] = details.subject
     for key, names in (
@@ -472,6 +597,8 @@ def certificate_record(
     ):
         if names:
             record[key] = names
+    if certificate.entries:
+        record["entries"] = certificate.entries
     record.update(chain(certificate.der, fetch, openssl, lists))
     return record
 
@@ -494,31 +621,96 @@ def pointer_certificates(information: dict[str, object], address: str) -> list[s
     return list(dict.fromkeys(found))
 
 
-def service_certificates(lote: dict[str, object]) -> list[str]:
-    """The base64 certificate of each service of each entry of one list file, once each."""
-    found: list[str] = []
+def service_name(information: dict[str, object]) -> str:
+    """The `en` value of ServiceName, else its first value."""
+    first = ""
+    for entry in check.array(information.get("ServiceName")):
+        value = check.mapping(entry).get("value")
+        if not isinstance(value, str):
+            continue
+        if check.mapping(entry).get("lang") == "en":
+            return value
+        first = first or value
+    return first
+
+
+def service_certificates(
+    lote: dict[str, object], name: str
+) -> list[tuple[str, dict[str, str]]]:
+    """The base64 certificate of each service of each entry of one list file, with where it is listed."""
+    found: list[tuple[str, dict[str, str]]] = []
     for entry in check.array(lote.get("TrustedEntitiesList")):
+        entity = check.mapping(check.mapping(entry).get("TrustedEntityInformation"))
         for service in check.array(check.mapping(entry).get("TrustedEntityServices")):
             information = check.mapping(
                 check.mapping(service).get("ServiceInformation")
             )
+            reference = {
+                "list": name,
+                "country": check.entity_country(entity),
+                "organisation": check.entity_name(entity),
+                "service": service_name(information),
+                "service_type": str(information.get("ServiceTypeIdentifier", "")).split(
+                    "/SvcType/"
+                )[-1],
+            }
             identity = check.mapping(information.get("ServiceDigitalIdentity"))
+            values: list[str] = []
             for certificate in check.array(identity.get("X509Certificates")):
                 value = check.mapping(certificate).get("val")
                 if isinstance(value, str):
-                    found.append(value)
-    return list(dict.fromkeys(found))
+                    values.append(value)
+            found += [(value, reference) for value in dict.fromkeys(values)]
+    return found
 
 
-def stored_certificates(root: Path, state: check.State) -> dict[str, Certificate]:
-    """Every certificate of the newest stored file of each production list, by SHA-256."""
+def certificate_of(found: dict[str, Certificate], der: bytes) -> Certificate:
+    """The record of one certificate under its SHA-256, added when it is new."""
+    return found.setdefault(hashlib.sha256(der).hexdigest(), Certificate(der))
+
+
+def newest_stored(directory: Path) -> Path | None:
+    """The newest file stored for one list, by file name."""
+    stored = [
+        path
+        for path in directory.glob("*")
+        if path.is_file() and path.suffix != ".headers"
+    ]
+    return max(stored, key=lambda path: path.name) if stored else None
+
+
+def stored_lists(root: Path, state: check.State) -> dict[str, dict[str, object]]:
+    """Where the newest stored file of each production list came from, by list name."""
+    found: dict[str, dict[str, object]] = {}
+    for name, (api, _, _) in check.LISTS.items():
+        if api != check.API:
+            continue
+        path = newest_stored(root / "archive" / name)
+        if path is None:
+            continue
+        body = path.read_bytes()
+        contents = check.read_contents(body)
+        found[name] = {
+            "address": state.get(name, {}).get("address", "").partition(" ")[2],
+            "file": path.relative_to(root).as_posix(),
+            "sequence": contents.sequence if contents is not None else "",
+            "sha256": hashlib.sha256(body).hexdigest(),
+        }
+    return found
+
+
+def stored_certificates(
+    root: Path, state: check.State, european: ET.Element | str
+) -> dict[str, Certificate]:
+    """Every certificate of the newest stored file of each production list and of the EU list of trusted lists, by SHA-256."""
     found: dict[str, Certificate] = {}
     for name, (api, _, _) in check.LISTS.items():
         if api != check.API:
             continue
-        body = check.previous_body(root / "archive" / name)
-        if body is None:
+        path = newest_stored(root / "archive" / name)
+        if path is None:
             continue
+        body = path.read_bytes()
         contents = check.read_contents(body)
         if contents is None:
             continue
@@ -528,17 +720,20 @@ def stored_certificates(root: Path, state: check.State) -> dict[str, Certificate
         information = check.mapping(lote.get("ListAndSchemeInformation"))
         for value in check.array(header.get("x5c"))[:1]:
             if isinstance(value, str):
-                found.setdefault(
-                    check.fingerprint(value), Certificate(base64.b64decode(value))
-                ).signed.append(name)
+                certificate_of(found, base64.b64decode(value)).signed.append(name)
         for value in pointer_certificates(information, address):
-            found.setdefault(
-                check.fingerprint(value), Certificate(base64.b64decode(value))
-            ).may_sign.append(name)
-        for value in service_certificates(lote):
-            found.setdefault(
-                check.fingerprint(value), Certificate(base64.b64decode(value))
-            ).listed.append(name)
+            certificate_of(found, base64.b64decode(value)).may_sign.append(name)
+        for value, reference in service_certificates(lote, name):
+            certificate = certificate_of(found, base64.b64decode(value))
+            if name not in certificate.listed:
+                certificate.listed.append(name)
+            certificate.entries.append(reference)
+    if not isinstance(european, str):
+        signer = signature_certificate(european)
+        if signer:
+            certificate_of(found, signer).signed.append(LOTL)
+        for der in pointer_identities(european, LOTL_ADDRESS):
+            certificate_of(found, der).may_sign.append(LOTL)
     return found
 
 
@@ -546,13 +741,32 @@ def main() -> int:
     root = Path(__file__).parent
     state: check.State = json.loads((root / "state.json").read_text())
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    lists = Lists(european_list(check.fetch_url))
+    european, source = european_list(check.fetch_url)
+    lists = Lists(european)
+    certificates = {
+        key: certificate_record(certificate, check.fetch_url, run_openssl, lists)
+        for key, certificate in sorted(
+            stored_certificates(root, state, european).items()
+        )
+    }
+    trusted_lists: dict[str, object] = {}
+    if not isinstance(european, str):
+        trusted_lists[source.territory] = source_record(source) | {
+            "pivots": [
+                pivot_record(check.fetch_url, address)
+                for address in pivot_addresses(european)
+            ]
+        }
+    for territory, national in sorted(lists.sources.items()):
+        trusted_lists[territory] = source_record(national)
     recorded = {
+        "format": FORMAT,
         "recorded": now,
-        "certificates": {
-            key: certificate_record(certificate, check.fetch_url, run_openssl, lists)
-            for key, certificate in sorted(stored_certificates(root, state).items())
+        "sources": {
+            "lists": stored_lists(root, state),
+            "trusted_lists": trusted_lists,
         },
+        "certificates": certificates,
     }
     path = root / "chains.json"
     path.write_text(json.dumps(recorded, indent=2, ensure_ascii=False) + "\n")

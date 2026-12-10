@@ -1,16 +1,165 @@
 {
-  "recorded": "2026-12-10T05:20:15Z",
+  "format": 1,
+  "recorded": "2026-12-10T05:59:06Z",
+  "sources": {
+    "lists": {
+      "WALLET": {
+        "address": "https://trust.tech.ec.europa.eu/lists/eudiw/wallet-providers.json",
+        "file": "archive/WALLET/2026-12-10T010722Z-wallet-providers.json",
+        "sequence": "1",
+        "sha256": "51e601a22e4ec62d63078b355df1ed5d1de79b845d2e873716f857de22193837"
+      },
+      "PID": {
+        "address": "https://trust.tech.ec.europa.eu/lists/eudiw/pid-providers.json",
+        "file": "archive/PID/2026-12-10T010722Z-pid-providers.json",
+        "sequence": "1",
+        "sha256": "e43a18f64f5ce379a85c77ec1c03591a2a8cde47046c66ec08de0e4d20515953"
+      },
+      "WRPAC": {
+        "address": "https://trust.tech.ec.europa.eu/lists/eudiw/wrpac-providers.json",
+        "file": "archive/WRPAC/2026-12-10T010722Z-wrpac-providers.json",
+        "sequence": "1",
+        "sha256": "a0ed3761d5ae5cfdb1c5f5725ea98a4780223e55e1a33073a439af47aebff93f"
+      },
+      "WRPRC": {
+        "address": "https://trust.tech.ec.europa.eu/lists/eudiw/wrprc-providers.json",
+        "file": "archive/WRPRC/2026-12-10T032626Z-wrprc-providers.json",
+        "sequence": "1",
+        "sha256": "45da68306d36f5d8e163748c1b1b60dcbbd55caf45f7d0044e841c6c3a09455b"
+      },
+      "PUB_EAA": {
+        "address": "https://trust.tech.ec.europa.eu/lists/eudiw/pub-eaa-providers.json",
+        "file": "archive/PUB_EAA/2026-12-10T010722Z-pub-eaa-providers.json",
+        "sequence": "1",
+        "sha256": "5c861d3ee22ff435599838ed6b4c0282a98711b98fd3d6aa0664a06eaef9bc82"
+      },
+      "REGISTRARS_REGISTERS": {
+        "address": "https://trust.tech.ec.europa.eu/lists/eudiw/registrars-and-registers.json",
+        "file": "archive/REGISTRARS_REGISTERS/2026-12-10T010722Z-registrars-and-registers.json",
+        "sequence": "1",
+        "sha256": "3a00f518323026b1e6973dd6fa8b56c4fa4b541ff57a4ca6416dd053e4945792"
+      }
+    },
+    "trusted_lists": {
+      "EU": {
+        "address": "https://ec.europa.eu/tools/lotl/eu-lotl.xml",
+        "sequence": "399",
+        "issued": "2026-12-01T15:50:51Z",
+        "sha256": "4104941e4c26f04d66b1381ed27b9b24abb7617502e365cd321a44f8decc6663",
+        "pivots": [
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-378.xml",
+            "sequence": "378",
+            "issued": "2026-01-21T07:23:26Z",
+            "sha256": "2b1168ceab0eecd1d367ae81a0c6269b8bb423b07f0cbe16655b55c1fd143a22",
+            "signed_by": "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+              "c0641c4f7d56c431b1c924742db7fce9c1eef7d7fd212113a2768486b3abcdc5",
+              "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5",
+              "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18",
+              "236103f03a8031ae8f47f9059bf8de38564cdbfebedde4a597d50f8980aa653b"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-341.xml",
+            "sequence": "341",
+            "issued": "2024-05-31T08:10:34Z",
+            "sha256": "fd323ca98c57ce8bab8c614f069b10ce2f437a98bb94b43625a57e1723f416d1",
+            "signed_by": "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+              "87905c2c9051ce2d45ddbe3822838fa705bf3a3a607364933b8d1f7a701553de",
+              "d3238ed284dc478f862c285b005f72e9be61e076d077aec513dac9a2bfb69341",
+              "9c012783969247ad302f0584797e1743ed2305ef76bdb7a8311c5fef6387a0ed",
+              "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5",
+              "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-335.xml",
+            "sequence": "335",
+            "issued": "2023-11-24T07:00:44Z",
+            "sha256": "ef187d0a3fc7a63827e620df417f9f840ad98a1618eaf7207c905331f0094e68",
+            "signed_by": "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "9127bcbde1586e02db9d714988139ea2805f21dc088348a7e4fe6269895138bd",
+              "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797",
+              "2697cd0f55aed0905055894ee0b63d7c31c875554cc6394b5c3541cacb4b1ef1",
+              "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1",
+              "87905c2c9051ce2d45ddbe3822838fa705bf3a3a607364933b8d1f7a701553de",
+              "d3238ed284dc478f862c285b005f72e9be61e076d077aec513dac9a2bfb69341",
+              "9c012783969247ad302f0584797e1743ed2305ef76bdb7a8311c5fef6387a0ed"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-300.xml",
+            "sequence": "300",
+            "issued": "2021-10-25T08:30:00Z",
+            "sha256": "0d2982a5938c2857f594470ce1790a69ced1eb9864728bd9670fdec4cdf833b2",
+            "signed_by": "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "9127bcbde1586e02db9d714988139ea2805f21dc088348a7e4fe6269895138bd",
+              "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797",
+              "c7a2a670c40eb3d952abaf5a6f84e7da9ef58c3662df54774f2c350b5c95d8f3",
+              "2697cd0f55aed0905055894ee0b63d7c31c875554cc6394b5c3541cacb4b1ef1",
+              "64a9cd80292fdb5a6496ecfcf0dfdbe6a441fbcedfe36f0b214a8f452e77afa8"
+            ]
+          },
+          {
+            "address": "https://ec.europa.eu/tools/lotl/eu-lotl-pivot-282.xml",
+            "sequence": "282",
+            "issued": "2021-02-09T09:00:00Z",
+            "sha256": "7145643bc9609518e68fb122d9ea74fd4d940e4d1a8ab272c251609b82cac69c",
+            "signed_by": "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+            "may_sign": [
+              "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474",
+              "17f7711fc9cb702a35cd1ddf03ff130c6dd02a4e56f7cb8cd5c9adcf52ea3f95",
+              "b5f79fe798aaffb506e7ef62faf0e26ee473e82f04cf1fa1ad71f9a5947a7f90",
+              "1e34ff80c03e03f898218c5e99041c5c5e8314ac62722e0711b37fa1b0f96743",
+              "56f705c2e46cb35a78b27a7a1364c733fb8226d96ff01e8e2f02103136a86751",
+              "9127bcbde1586e02db9d714988139ea2805f21dc088348a7e4fe6269895138bd",
+              "f7e8e4e554fb7c7a8f6f360e0ca2f59d466c8f9539a25963f5ed37e905f0c797"
+            ]
+          }
+        ]
+      },
+      "BE": {
+        "address": "https://tsl.belgium.be/tsl-be.xml",
+        "sequence": "84",
+        "issued": "2026-10-20T15:00:00Z",
+        "sha256": "671927a2e4482d6a52a47bce0d21d0e002cfa0e9febead323fb60dba57735ff9"
+      },
+      "PT": {
+        "address": "https://www.gns.gov.pt/media/TSLPT.xml",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "sha256": "430f69d1d5b3c9f5efb0d54a15f127c38a3e06e318691324e23145f3a94e44e7"
+      }
+    }
+  },
   "certificates": {
     "236103f03a8031ae8f47f9059bf8de38564cdbfebedde4a597d50f8980aa653b": {
       "type": "organisation",
+      "type_from": "policy",
       "from": "2025-12-17",
       "until": "2029-12-17",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.6",
+        "0.4.0.194112.1.3"
+      ],
       "may_sign": [
         "WALLET",
         "PID",
         "WRPAC",
         "WRPRC",
-        "REGISTRARS_REGISTERS"
+        "REGISTRARS_REGISTERS",
+        "LOTL"
       ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
@@ -57,14 +206,21 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 10 05:20:16 2026 GMT",
+        "this_update": "Dec 10 05:59:08 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
     },
     "8a580993d9fe4304d1c533ce201a0938d722e2408d37951ef3fd5d061858a67d": {
       "type": "natural person",
+      "type_from": "policy",
       "from": "2026-02-20",
       "until": "2030-02-19",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.4",
+        "0.4.0.194112.1.2"
+      ],
       "may_sign": [
         "WALLET",
         "PID",
@@ -117,20 +273,28 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 10 05:20:17 2026 GMT",
+        "this_update": "Dec 10 05:59:08 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
     },
     "b63d416744e7098bf9ec2caa596a93bc2468e37f8284ba65ecc061711bcbaa18": {
       "type": "natural person",
+      "type_from": "policy",
       "from": "2024-04-26",
       "until": "2027-04-26",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.4",
+        "0.4.0.194112.1.2"
+      ],
       "may_sign": [
         "WALLET",
         "PID",
         "WRPAC",
         "WRPRC",
-        "REGISTRARS_REGISTERS"
+        "REGISTRARS_REGISTERS",
+        "LOTL"
       ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
@@ -177,20 +341,91 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 10 05:20:17 2026 GMT",
+        "this_update": "Dec 10 05:59:09 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
+        "responder_signature": "not verified"
+      }
+    },
+    "c0641c4f7d56c431b1c924742db7fce9c1eef7d7fd212113a2768486b3abcdc5": {
+      "type": "natural person",
+      "type_from": "policy",
+      "from": "2025-11-24",
+      "until": "2029-11-23",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.4",
+        "0.4.0.194112.1.2"
+      ],
+      "may_sign": [
+        "LOTL"
+      ],
+      "issuer": {
+        "cn": "DIGITALSIGN QUALIFIED CA G1",
+        "o": "DigitalSign Certificadora Digital",
+        "c": "PT",
+        "sha256": "27bb49d206b6dec161ebb8ea739530e90ac68498d2eea05a7ed9603d1dce0fd5",
+        "address": "https://qca-g1.digitalsign.pt/DIGITALSIGNQUALIFIEDCAG1.p7b"
+      },
+      "signature": "verified",
+      "list": {
+        "territory": "PT",
+        "sequence": "122",
+        "issued": "2026-10-27T16:06:35Z",
+        "european": {
+          "sequence": "399",
+          "issued": "2026-12-01T15:50:51Z"
+        },
+        "services": [
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "CA/QC",
+            "status": "granted",
+            "since": "2021-03-25T00:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSigCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          },
+          {
+            "matched": "certificate",
+            "provider": "DigitalSign - Certificadora Digital",
+            "service": "DIGITALSIGN QUALIFIED CA G1",
+            "type": "RemoteQSealCDManagement/Q",
+            "status": "granted",
+            "since": "2026-10-29T16:00:00Z"
+          }
+        ]
+      },
+      "revocation": {
+        "answer": "revoked",
+        "this_update": "Dec 10 05:59:09 2026 GMT",
+        "revoked_at": "Apr 27 16:12:25 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
     },
     "d2064fdd70f6982dcc516b86d9d5c56aea939417c624b2e478c0b29de54f8474": {
       "type": "natural person",
+      "type_from": "policy",
       "from": "2018-06-01",
       "until": "2028-05-30",
+      "policies": [
+        "2.16.56.12.1.1.2.1",
+        "0.4.0.194112.1.2"
+      ],
       "may_sign": [
         "WALLET",
         "PID",
         "WRPAC",
         "WRPRC",
-        "REGISTRARS_REGISTERS"
+        "REGISTRARS_REGISTERS",
+        "LOTL"
       ],
       "issuer": {
         "cn": "Citizen CA",
@@ -221,20 +456,28 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 10 05:20:18 2026 GMT",
+        "this_update": "Dec 10 05:59:10 2026 GMT",
+        "address": "http://ocsp.eid.belgium.be/2",
         "responder_signature": "not verified"
       }
     },
     "df7e29360c34b2b8d6d5f40325c1d4d12c9922cecd33b7407674a74b2b3ca1e5": {
       "type": "natural person",
+      "type_from": "policy",
       "from": "2024-05-06",
       "until": "2027-05-06",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.4",
+        "0.4.0.194112.1.2"
+      ],
       "may_sign": [
         "WALLET",
         "PID",
         "WRPAC",
         "WRPRC",
-        "REGISTRARS_REGISTERS"
+        "REGISTRARS_REGISTERS",
+        "LOTL"
       ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
@@ -281,28 +524,37 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 10 05:20:19 2026 GMT",
+        "this_update": "Dec 10 05:59:11 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
     },
     "e0a620fbb6747362bb933ac44169d676a553444716cf5f31605f12a22b8396b1": {
       "type": "organisation",
+      "type_from": "policy",
       "from": "2023-11-17",
       "until": "2027-11-17",
+      "policies": [
+        "1.3.6.1.4.1.25596.4.1.1",
+        "1.3.6.1.4.1.25596.4.2.1.1.1.6",
+        "0.4.0.194112.1.3"
+      ],
       "signed": [
         "WALLET",
         "PID",
         "WRPAC",
         "WRPRC",
         "PUB_EAA",
-        "REGISTRARS_REGISTERS"
+        "REGISTRARS_REGISTERS",
+        "LOTL"
       ],
       "may_sign": [
         "WALLET",
         "PID",
         "WRPAC",
         "WRPRC",
-        "REGISTRARS_REGISTERS"
+        "REGISTRARS_REGISTERS",
+        "LOTL"
       ],
       "issuer": {
         "cn": "DIGITALSIGN QUALIFIED CA G1",
@@ -349,7 +601,8 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 10 05:20:19 2026 GMT",
+        "this_update": "Dec 10 05:59:11 2026 GMT",
+        "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
     }
