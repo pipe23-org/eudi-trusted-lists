@@ -322,9 +322,9 @@ class MemberStatesTest(unittest.TestCase):
 
 
 class ReferencesTest(unittest.TestCase):
-    def test_each_legal_text_is_listed_once(self) -> None:
+    def test_each_text_is_listed_once(self) -> None:
         rendered = page.references()
-        self.assertEqual(rendered.count("<li"), len(set(page.LEGAL_TEXTS.values())))
+        self.assertEqual(rendered.count("<li"), len(set(page.CITED.values())))
         self.assertIn(
             '<li id="cite-1"><a href="https://eur-lex.europa.eu/eli/', rendered
         )
@@ -332,8 +332,9 @@ class ReferencesTest(unittest.TestCase):
     def test_two_lists_under_one_text_share_its_number(self) -> None:
         self.assertEqual(page.citation_number("WALLET"), page.citation_number("PID"))
 
-    def test_a_list_without_a_legal_text_has_no_number(self) -> None:
-        self.assertIsNone(page.citation_number("MDL"))
+    def test_every_list_cites_a_text(self) -> None:
+        for name in page.LABELS:
+            self.assertIsNotNone(page.citation_number(name))
 
 
 if __name__ == "__main__":

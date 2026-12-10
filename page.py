@@ -44,7 +44,7 @@ RELYING_ACT = (
     "Implementing Regulation (EU) 2025/848, Article 2",
     f"{EUR_LEX}/2025/848/oj#art_2",
 )
-LEGAL_TEXTS = {
+CITED = {
     "WALLET": WALLET_ACT,
     "PID": WALLET_ACT,
     "WRPAC": RELYING_ACT,
@@ -52,6 +52,10 @@ LEGAL_TEXTS = {
     "PUB_EAA": (
         "Implementing Regulation (EU) 2025/1569, Article 6",
         f"{EUR_LEX}/2025/1569/oj#art_6",
+    ),
+    "MDL": (
+        "European Commission, eIDAS Dashboard, Mobile driving license Providers",
+        "https://eidas.ec.europa.eu/efda/wallet/lists-of-trusted-entities/mdl-providers",
     ),
     "REGISTRARS_REGISTERS": RELYING_ACT,
 }
@@ -374,18 +378,18 @@ def entries_table(
 
 
 def citations() -> list[tuple[str, str]]:
-    """The legal texts the definitions cite, once each, in the order of the lists."""
-    return list(dict.fromkeys(LEGAL_TEXTS.values()))
+    """The texts the definitions cite, once each, in the order of the lists."""
+    return list(dict.fromkeys(CITED.values()))
 
 
 def citation_number(name: str) -> int | None:
-    """The number of the legal text one list's definition cites, None when it cites none."""
-    text = LEGAL_TEXTS.get(name)
+    """The number of the text one list's definition cites, None when it cites none."""
+    text = CITED.get(name)
     return citations().index(text) + 1 if text else None
 
 
 def references() -> str:
-    """The numbered list of the legal texts the definitions cite."""
+    """The numbered list of the texts the definitions cite."""
     items = "".join(
         f'<li id="cite-{number}"><a href="{html.escape(address)}">{html.escape(text)}</a></li>'
         for number, (text, address) in enumerate(citations(), start=1)
