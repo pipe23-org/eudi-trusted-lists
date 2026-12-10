@@ -34,6 +34,7 @@ code { font-size: 15px; overflow-wrap: anywhere; }
 .intro p { max-width: none; }
 .block { margin-top: 24px; padding: 14px; border: 1px solid var(--rule); border-radius: 8px; }
 .block h3 { margin: 18px 0 6px; }
+.how { margin: 10px 0 0; color: var(--ink-2); font-size: 16px; max-width: none; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .tabs button { font: inherit; font-size: 16px; padding: 6px 12px; border: 1px solid var(--rule);
   border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
@@ -96,12 +97,13 @@ tab of the map is one list and shows which countries have an entry on it.</p>
 available to the public in that country is outside what the lists record.</p>
 <p>Each change the check records in a list is in
 <a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/CHANGES.md">CHANGES.md</a>. The details of each list and of the
-certificates that sign them are under <a href="#lists">Lists</a> and
-<a href="#signing">Signing certificates</a>.</p>
+certificates that sign them are under <a href="#signing">Signing certificates</a> and
+<a href="#lists">Lists</a>.</p>
 </div>
 
 <section class="block">
 <div class="tabs" role="tablist" aria-label="Lists">{{TABS}}</div>
+<p class="how">Point at a country to see its entries. Select it to keep it shown, and select it again to clear.</p>
 <div class="cols">
   <div class="card">
     {{MAP}}
@@ -117,11 +119,11 @@ certificates that sign them are under <a href="#lists">Lists</a> and
 {{ENTRIES}}
 </section>
 
-<h2 id="lists">Lists</h2>
-{{FACTS}}
-
 <h2 id="signing">Signing certificates</h2>
 {{SIGNING}}
+
+<h2 id="lists">Lists</h2>
+{{FACTS}}
 
 <h2 id="sources">Sources</h2>
 <p>List data: European Commission, the lists of trusted entities at the addresses under <a href="#lists">Lists</a>,
@@ -157,7 +159,6 @@ function show(cc) {
   panel.append(el('p', list.definition, 'def'));
   if (!cc) {
     outline.removeAttribute('href');
-    panel.append(el('p', 'Point at a country to see its entries. Select it to keep it shown.', 'none'));
     return;
   }
   outline.setAttribute('href', '#c-' + cc);
