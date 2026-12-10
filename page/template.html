@@ -18,26 +18,26 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--plane); color: var(--ink);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { font-size: 30px; line-height: 1.2; margin: 0 0 4px; }
+  font: 18px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 36px; line-height: 1.2; margin: 0 0 4px; }
 .checked { color: var(--ink-2); margin: 0 0 16px; }
 .note { margin: 0 0 16px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--rule);
   border-left: 3px solid var(--on); border-radius: 6px; }
 .note p { max-width: none; margin: 0; }
-h2 { font-size: 16px; margin: 40px 0 8px; }
-h3 { font-size: 14px; margin: 20px 0 6px; }
+h2 { font-size: 23px; margin: 44px 0 10px; }
+h3 { font-size: 18px; margin: 22px 0 6px; }
 p { margin: 0 0 10px; max-width: 70ch; }
 a { color: inherit; }
-code { font-size: 12px; overflow-wrap: anywhere; }
+code { font-size: 15px; overflow-wrap: anywhere; }
 .sub { color: var(--ink-2); }
 .intro p { max-width: none; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
-.tabs button { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--rule);
+.tabs button { font: inherit; font-size: 16px; padding: 6px 12px; border: 1px solid var(--rule);
   border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
 .tabs button[aria-selected="true"] { border-color: var(--on); color: var(--ink); font-weight: 600; }
 .tabs button:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
-.cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch;
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: stretch;
   margin-top: 10px; }
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
 .map { display: block; width: 100%; height: auto; }
@@ -48,12 +48,12 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 .map use[data-cc] { cursor: pointer; }
 .map use.outline { fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none;
-  color: var(--ink-2); font-size: 13px; }
+  color: var(--ink-2); font-size: 15px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px;
   vertical-align: -1px; }
-#panel { font-size: 14px; }
-#panel h2 { margin: 0 0 14px; font-size: 17px; }
-#panel h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+#panel { font-size: 17px; }
+#panel h2 { margin: 0 0 14px; font-size: 21px; }
+#panel h3 { margin: 0 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em;
   color: var(--ink-2); }
 #panel .svc { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--rule); }
 #panel .svc b { display: block; font-weight: 600; }
@@ -61,15 +61,15 @@ code { font-size: 12px; overflow-wrap: anywhere; }
 #panel .none { color: var(--muted); }
 #panel .def { color: var(--ink-2); }
 .scroll { overflow-x: auto; }
-table { border-collapse: collapse; font-size: 13px; width: 100%; }
-th, td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table { border-collapse: collapse; font-size: 16px; width: 100%; }
+th, td { text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
 td.nw { white-space: nowrap; }
-.facts th { width: 200px; font-weight: 400; }
+.facts th { width: 240px; font-weight: 400; }
 .facts td { overflow-wrap: anywhere; }
 ul.certs { margin: 0; padding: 0; list-style: none; }
 ul.certs li { margin-bottom: 4px; }
-ul.certs summary { cursor: pointer; font-size: 13px; }
+ul.certs summary { cursor: pointer; font-size: 16px; }
 ul.certs details table { width: auto; margin: 6px 0 14px 16px; }
 @media (max-width: 800px) {
   .cols { grid-template-columns: 1fr; }
