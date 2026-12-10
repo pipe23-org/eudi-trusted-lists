@@ -27,7 +27,7 @@ LABELS = {
     "REGISTRARS_REGISTERS": "Registrars & Registers",
 }
 DEFINITIONS = {
-    "WALLET": "Organisations that provide a wallet and answer for it.",
+    "WALLET": "Organisations that provide a wallet.",
     "PID": "Issuers of a person's official identity data.",
     "WRPAC": "Certificate authorities that issue access certificates to relying parties.",
     "WRPRC": "Issuers of relying party registration certificates.",
