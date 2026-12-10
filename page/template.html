@@ -32,7 +32,9 @@ a { color: inherit; }
 code { font-size: 15px; overflow-wrap: anywhere; }
 .sub { color: var(--ink-2); }
 .intro p { max-width: none; }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+.block { margin-top: 24px; padding: 14px; border: 1px solid var(--rule); border-radius: 8px; }
+.block h3 { margin: 18px 0 6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .tabs button { font: inherit; font-size: 16px; padding: 6px 12px; border: 1px solid var(--rule);
   border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
 .tabs button[aria-selected="true"] { border-color: var(--on); color: var(--ink); font-weight: 600; }
@@ -96,6 +98,7 @@ available to the public in that country is outside what the lists record.</p>
 <a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/CHANGES.md">CHANGES.md</a>.</p>
 </div>
 
+<section class="block">
 <div class="tabs" role="tablist" aria-label="Lists">{{TABS}}</div>
 <div class="cols">
   <div class="card">
@@ -108,8 +111,9 @@ available to the public in that country is outside what the lists record.</p>
   <aside class="card"><div id="panel" aria-live="polite"></div></aside>
 </div>
 
-<h2 id="entries">Entries</h2>
+<h3 id="entries"></h3>
 {{ENTRIES}}
+</section>
 
 <h2 id="lists">Lists</h2>
 {{FACTS}}
@@ -185,6 +189,8 @@ function filter() {
   const table = document.getElementById('entries');
   const shown = [...table.tBodies[0].rows].some(row => !row.hidden);
   table.hidden = !shown;
+  document.getElementById('entries').textContent = 'Entries: ' + D.lists[selected].label
+    + (pinned ? ', ' + (D.names[pinned] || pinned) : '');
   document.getElementById('no-entries').textContent = shown ? ''
     : 'No entry' + (pinned ? ' for ' + (D.names[pinned] || pinned) : '') + ' on the ' + D.lists[selected].label + ' list.';
 }
