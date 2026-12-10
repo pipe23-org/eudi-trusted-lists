@@ -313,14 +313,6 @@ class CertificateDrillTest(unittest.TestCase):
         self.assertIn("<th>Information address</th>", rendered)
 
 
-class MemberStatesTest(unittest.TestCase):
-    def test_no_member_state_has_an_entry(self) -> None:
-        self.assertEqual(page.member_states(set(), ["AT", "BE", "FI"]), "0 of 3")
-
-    def test_a_country_outside_the_union_is_not_counted(self) -> None:
-        self.assertEqual(page.member_states({"FI", "NO"}, ["AT", "BE", "FI"]), "1 of 3")
-
-
 class ReferencesTest(unittest.TestCase):
     def test_each_text_is_listed_once(self) -> None:
         rendered = page.references()

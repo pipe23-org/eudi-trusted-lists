@@ -270,11 +270,6 @@ def all_countries(lists: list[Listed]) -> dict[str, list[dict[str, object]]]:
     return found
 
 
-def member_states(listed: set[str], members: list[object]) -> str:
-    """How many EU member states have an entry on a list, of how many."""
-    return f"{len(listed & set(members))} of {len(members)}"
-
-
 def checked_text(checked: str) -> str:
     """The time of the last check as `YYYY-MM-DD HH:MM UTC`."""
     return f"{checked[:10]} {checked[11:16]} UTC" if checked else "never"
@@ -622,7 +617,6 @@ def build(root: Path, out: Path, now: datetime) -> None:
     replacements = {
         "{{DEFS}}": defs(basemap),
         "{{CHECKED}}": checked_text(checked),
-        "{{STATES}}": member_states(listed_codes, check.array(basemap["eu27"])),
         "{{TABS}}": tabs(lists),
         "{{MAP}}": map_svg(basemap, listed_codes),
         "{{ENTRIES}}": entries_table(lists, names, chains),
