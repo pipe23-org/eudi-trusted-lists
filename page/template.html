@@ -94,7 +94,9 @@ ul.certs details table { width: auto; margin: 6px 0 14px 16px; }
 <p><strong>Note.</strong> This site is independent of the European Commission, and the Commission's lists are the
 authoritative record. The page is built from the source at
 <a href="https://github.com/pipe23-org/eudi-trusted-lists">github.com/pipe23-org/eudi-trusted-lists</a>, where
-corrections and contributions are welcome. It is provided as is, without warranty.</p>
+corrections and contributions are welcome. It is provided as is, without warranty. A listing records that a
+member state has notified the Commission of an organisation. Whether a wallet is available to the public in that
+country is outside what the lists record.</p>
 </aside>
 <section class="block">
 <div class="tabs" role="tablist" aria-label="Lists">{{TABS}}</div>
@@ -114,18 +116,6 @@ corrections and contributions are welcome. It is provided as is, without warrant
 {{ENTRIES}}
 </section>
 
-<h2 id="about">About this page</h2>
-<div class="intro">
-<p>This page reads the European Commission's lists of trusted entities for the EUDI Wallet four times a day. Each
-tab of the map is one list and shows which countries have an entry on it.</p>
-<p>A listing records that a member state has notified the Commission of an organisation. Whether a wallet is
-available to the public in that country is outside what the lists record.</p>
-<p>Each change the check records in a list is a comment on
-<a href="https://github.com/pipe23-org/eudi-trusted-lists/issues/1">the repository's list-change issue</a>. The certificates that sign
-the lists are under <a href="#signing">Signing certificates</a>, and the lists' addresses are under
-<a href="#sources">Sources</a>.</p>
-</div>
-
 <div class="reference">
 <h2 id="signing">Signing certificates</h2>
 {{SIGNING}}
@@ -134,7 +124,9 @@ the lists are under <a href="#signing">Signing certificates</a>, and the lists' 
 <p>List data: European Commission, the lists of trusted entities at the addresses below, reused under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> as the Commission's
 <a href="https://commission.europa.eu/legal-notice_en">legal notice</a> provides. The tables and the map on this
 page are derived from the lists. The Commission's own pages for the lists are on its
-<a href="https://eidas.ec.europa.eu/efda/wallet">eIDAS Dashboard</a>.</p>
+<a href="https://eidas.ec.europa.eu/efda/wallet">eIDAS Dashboard</a>. Each change this site's check records in a
+list is a comment on <a href="https://github.com/pipe23-org/eudi-trusted-lists/issues/1">the repository's
+list-change issue</a>.</p>
 {{ADDRESSES}}
 <p>Country outlines and country names: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public
 domain.</p>
