@@ -397,7 +397,7 @@ def facts(listed: Listed, checked: str) -> str:
     ]
     body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
     return (
-        f'<div id="list-{listed.name.lower()}" data-list="{listed.name}">'
+        f'<div id="list-{listed.name.lower()}">'
         f"<h3>{html.escape(listed.label)}</h3>"
         f'<table class="facts">{body}</table></div>'
     )
