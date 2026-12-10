@@ -18,31 +18,22 @@ from urllib.parse import urlsplit
 import check
 
 LABELS = {
-    "WALLET": "Wallet providers",
-    "PID": "PID providers",
-    "WRPAC": "WRPAC providers",
-    "WRPRC": "WRPRC providers",
-    "PUB_EAA": "Pub-EAA providers",
-    "MDL": "mDL providers",
-    "REGISTRARS_REGISTERS": "Registrars and registers",
+    "WALLET": "Wallet Providers",
+    "PID": "PID Providers",
+    "WRPAC": "WRPAC Providers",
+    "WRPRC": "WRPRC Providers",
+    "PUB_EAA": "Pub-EAA Providers",
+    "MDL": "mDL Providers",
+    "REGISTRARS_REGISTERS": "Registrars & Registers",
 }
 DEFINITIONS = {
     "WALLET": "Organisations that provide a wallet and answer for it.",
     "PID": "Issuers of a person's official identity data.",
-    "WRPAC": (
-        "Certificate authorities that issue access certificates to relying parties,"
-        " the parties that ask a wallet for data."
-    ),
-    "WRPRC": (
-        "Issuers of registration certificates, which state what a relying party"
-        " registered to ask for."
-    ),
-    "PUB_EAA": "Public bodies that issue attestations from a register they are responsible for.",
+    "WRPAC": "Certificate authorities that issue access certificates to relying parties.",
+    "WRPRC": "Issuers of relying party registration certificates.",
+    "PUB_EAA": "Public bodies that issue attestations.",
     "MDL": "Issuers of mobile driving licences.",
-    "REGISTRARS_REGISTERS": (
-        "The national bodies that keep the list of relying parties in a member state,"
-        " and those lists."
-    ),
+    "REGISTRARS_REGISTERS": "National registers of relying parties and their registrars.",
 }
 MAP_CODES = {"EL": "GR", "UK": "GB"}
 HEADINGS = (
@@ -518,17 +509,6 @@ def certificate_drill(
     return f'<table class="facts">{body}</table>'
 
 
-def recorded_sentence(chains: dict[str, object]) -> str:
-    """One sentence on when the chains were recorded and what is outside the record."""
-    recorded = str(chains.get("recorded", ""))
-    if not recorded:
-        return ""
-    return (
-        f"Chains recorded {recorded[:10]} {recorded[11:16]} UTC, with the signatures on"
-        " the trusted lists and on the OCSP answers outside the record."
-    )
-
-
 def build(root: Path, out: Path, now: datetime) -> None:
     """Write the page for the repository at `root` to `out`."""
     built = now.strftime("%Y-%m-%d")
@@ -563,14 +543,12 @@ def build(root: Path, out: Path, now: datetime) -> None:
         },
     }
     listed_codes = {code for listed in lists for code in countries(listed)}
-    sentence = recorded_sentence(chains)
     replacements = {
         "{{DEFS}}": defs(basemap),
         "{{CHECKED}}": checked_text(checked),
         "{{TABS}}": tabs(lists),
         "{{MAP}}": map_svg(basemap, listed_codes),
         "{{ENTRIES}}": entries_table(lists, names, chains),
-        "{{RECORDED}}": f'<p class="sub">{sentence}</p>' if sentence else "",
         "{{ADDRESSES}}": addresses(lists),
         # "<" is written as an escape so no list text can end or alter the script element.
         "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(

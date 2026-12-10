@@ -313,17 +313,5 @@ class CertificateDrillTest(unittest.TestCase):
         self.assertIn("<th>Information address</th>", rendered)
 
 
-class RecordedSentenceTest(unittest.TestCase):
-    def test_the_time_the_chains_were_recorded(self) -> None:
-        self.assertEqual(
-            page.recorded_sentence(CHAINS),
-            "Chains recorded 2026-12-10 05:12 UTC, with the signatures on the trusted"
-            " lists and on the OCSP answers outside the record.",
-        )
-
-    def test_no_sentence_without_a_recorded_time(self) -> None:
-        self.assertEqual(page.recorded_sentence({}), "")
-
-
 if __name__ == "__main__":
     unittest.main()

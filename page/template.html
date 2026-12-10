@@ -125,7 +125,6 @@ corrections and contributions are welcome. It is provided as is, without warrant
 
 <h3 id="entries"></h3>
 {{ENTRIES}}
-{{RECORDED}}
 </section>
 
 <div class="reference">
@@ -169,7 +168,7 @@ function show(cc) {
   if (!cc) {
     outline.removeAttribute('href');
     const codes = Object.keys(list.countries).sort((a, b) => (D.names[a] || a).localeCompare(D.names[b] || b));
-    if (!codes.length) panel.append(el('p', 'No entry.', 'none'));
+    if (!codes.length) panel.append(el('p', 'No entries.', 'none'));
     for (const code of codes) {
       const n = list.countries[code].length;
       const pick = el('button', (D.names[code] || code) + ' \u00b7 ' + n + (n === 1 ? ' entry' : ' entries'), 'pick');
@@ -180,7 +179,7 @@ function show(cc) {
   }
   outline.setAttribute('href', '#c-' + cc);
   const entries = list.countries[cc];
-  if (!entries) panel.append(el('p', 'No entry.', 'none'));
+  if (!entries) panel.append(el('p', 'No entries.', 'none'));
   for (const entry of entries || []) {
     const box = el('div', null, 'svc');
     const name = el('b');
@@ -212,7 +211,7 @@ function filter() {
   document.getElementById('entries').textContent = 'Entries: ' + D.lists[selected].label
     + (pinned ? ', ' + (D.names[pinned] || pinned) : '');
   document.getElementById('no-entries').textContent = shown ? ''
-    : 'No entry' + (pinned ? ' for ' + (D.names[pinned] || pinned) : '') + ' on the ' + D.lists[selected].label + ' list.';
+    : 'No entries' + (pinned ? ' for ' + (D.names[pinned] || pinned) : '') + ' on the list of ' + D.lists[selected].label + '.';
 }
 
 function select(name) {
