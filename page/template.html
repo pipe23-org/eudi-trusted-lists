@@ -38,6 +38,7 @@ code { font-size: 15px; overflow-wrap: anywhere; }
 .reference h3 { font-size: 16px; }
 .reference table, .reference ul.certs summary { font-size: 15px; }
 .reference code { font-size: 14px; }
+.reference ul { margin: 0 0 10px; padding-left: 20px; overflow-wrap: anywhere; }
 .block h3 { margin: 18px 0 6px; }
 .how { margin: 10px 0 0; color: var(--ink-2); font-size: 16px; max-width: none; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -120,24 +121,21 @@ tab of the map is one list and shows which countries have an entry on it.</p>
 <p>A listing records that a member state has notified the Commission of an organisation. Whether a wallet is
 available to the public in that country is outside what the lists record.</p>
 <p>Each change the check records in a list is in
-<a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/CHANGES.md">CHANGES.md</a>. The details of each list and of the
-certificates that sign them are under <a href="#signing">Signing certificates</a> and
-<a href="#lists">Lists</a>.</p>
+<a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/CHANGES.md">CHANGES.md</a>. The certificates that sign
+the lists are under <a href="#signing">Signing certificates</a>, and the lists' addresses are under
+<a href="#sources">Sources</a>.</p>
 </div>
 
 <div class="reference">
 <h2 id="signing">Signing certificates</h2>
 {{SIGNING}}
 
-<h2 id="lists">Lists</h2>
-{{FACTS}}
-
 <h2 id="sources">Sources</h2>
-<p>List data: European Commission, the lists of trusted entities at the addresses under <a href="#lists">Lists</a>,
-reused under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> as the Commission's
+<p>List data: European Commission, the lists of trusted entities at the addresses below, reused under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> as the Commission's
 <a href="https://commission.europa.eu/legal-notice_en">legal notice</a> provides. The tables and the map on this
 page are derived from the lists. The Commission's own pages for the lists are on its
 <a href="https://eidas.ec.europa.eu/efda/wallet">eIDAS Dashboard</a>.</p>
+{{ADDRESSES}}
 <p>Country outlines and country names: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public
 domain.</p>
 </div>

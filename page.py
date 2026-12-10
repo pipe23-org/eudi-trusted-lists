@@ -348,59 +348,14 @@ def entries_table(lists: list[Listed], names: dict[str, str]) -> str:
     )
 
 
-def headers_value(path: Path, name: str) -> str:
-    """The value of one response header stored beside a list file."""
-    stored_headers = path.with_name(path.name + ".headers")
-    if not stored_headers.exists():
-        return ""
-    for line in stored_headers.read_text().splitlines():
-        key, _, value = line.partition(": ")
-        if key.lower() == name:
-            return value
-    return ""
-
-
-def facts(listed: Listed, checked: str) -> str:
-    """The table of facts about one list."""
-    rows: list[tuple[str, str]] = [
-        (
-            "Address",
-            f'<a href="{html.escape(listed.address)}">{html.escape(listed.address)}</a>',
-        )
-    ]
-    if listed.contents is None:
-        rows.append(("Response", f"HTTP {html.escape(listed.status)}"))
-    else:
-        newest = listed.versions[-1]
-        signer = listed.signer.subject if listed.signer else ""
-        rows += [
-            ("Scheme name", html.escape(listed.scheme)),
-            ("Sequence number", html.escape(listed.contents.sequence)),
-            ("Issued", html.escape(listed.contents.issued)),
-            ("Next update", html.escape(listed.contents.next_update)),
-            ("Signing time", html.escape(listed.contents.signed)),
-            ("Signer", html.escape(signer)),
-            ("Signature", "not verified by this site"),
-            ("Entries", str(len(listed.entries))),
-            ("SHA-256", hashlib.sha256(newest.read_bytes()).hexdigest()),
-        ]
-        modified = headers_value(newest, "last-modified")
-        if modified:
-            rows.append(("Last-Modified header", html.escape(modified)))
-        rows += [
-            ("This version first retrieved", stored_time(newest)),
-            ("Versions in the archive", str(len(listed.versions))),
-        ]
-    rows += [
-        ("Dashboard's publication check", html.escape(listed.published)),
-        ("Last checked", html.escape(checked)),
-    ]
-    body = "".join(f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in rows)
-    return (
-        f'<div id="list-{listed.name.lower()}">'
-        f"<h3>{html.escape(listed.label)}</h3>"
-        f'<table class="facts">{body}</table></div>'
+def addresses(lists: list[Listed]) -> str:
+    """The address of each list, as a list of links."""
+    items = "".join(
+        f"<li>{html.escape(listed.label)}: "
+        f'<a href="{html.escape(listed.address)}">{html.escape(listed.address)}</a></li>'
+        for listed in lists
     )
+    return f"<ul>{items}</ul>"
 
 
 def list_rows(
@@ -591,7 +546,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
         "{{TABS}}": tabs(lists),
         "{{MAP}}": map_svg(basemap, listed_codes),
         "{{ENTRIES}}": entries_table(lists, names),
-        "{{FACTS}}": "".join(facts(listed, checked) for listed in lists),
+        "{{ADDRESSES}}": addresses(lists),
         "{{SIGNING}}": signing(lists, chains, names),
         # "<" is written as an escape so no list text can end or alter the script element.
         "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
