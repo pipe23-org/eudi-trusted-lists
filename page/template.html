@@ -183,7 +183,7 @@ function show(cc) {
   }
 }
 
-// The sections under the map show the selected list, and the entries of the selected country when there is one.
+// The entries table shows the selected list, and the selected country when there is one.
 function filter() {
   for (const node of document.querySelectorAll('main [data-list]:not(button)'))
     node.hidden = node.dataset.list !== selected || (node.dataset.cc && pinned && node.dataset.cc !== pinned);

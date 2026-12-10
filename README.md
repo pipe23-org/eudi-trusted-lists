@@ -1,6 +1,6 @@
 # eudi-trusted-lists
 
-A check, run four times a day, of the EUDI Wallet lists of trusted entities on the European Commission's eIDAS Dashboard. For each of the seven lists on the production host (wallet providers, PID providers, WRPAC providers, WRPRC providers, Pub-EAA providers, mDL providers, registrars and registers) and for the WRPRC providers list on the acceptance host it records the dashboard's publication answer, the list address the dashboard names, and the HTTP status of that address. Each new list file is stored in the repository with the response headers of the request that fetched it. A change in any recorded value is reported as a comment on a GitHub issue. The repository is experimental and unstable.
+A check, run four times a day, of the EUDI Wallet lists of trusted entities on the European Commission's eIDAS Dashboard, a daily record of the chain of each certificate in the lists, and a page of the lists by country. For each of the seven lists on the production host (wallet providers, PID providers, WRPAC providers, WRPRC providers, Pub-EAA providers, mDL providers, registrars and registers) and for the WRPRC providers list on the acceptance host the check records the dashboard's publication answer, the list address the dashboard names, and the HTTP status of that address. Each new list file is stored in the repository with the response headers of the request that fetched it. A change in any recorded value is reported as a comment on a GitHub issue. The repository is experimental and unstable.
 
 ## Usage
 
@@ -11,7 +11,7 @@ python3 page.py
 python3 -m unittest discover -s tests
 ```
 
-`check.py` needs Python 3.11 or later and no packages. `chains.py` and `page.py` also need the `openssl` command. `chains.py` fetches the issuer certificate, the national trusted list and the OCSP responder of each certificate of the newest stored file of each production list, and rewrites `chains.json`. `page.py` builds `site/index.html` from the stored files and `chains.json`: a page of the production lists by country, with the certificates of each entry's services and the entry's own addresses under its rows. Output of the first run:
+`check.py` needs Python 3.11 or later and no packages. `chains.py` and `page.py` also need the `openssl` command. `page.py` writes `site/index.html`. Output of the first run of `check.py`:
 
 ```
 2026-11-23: WALLET changed, PID changed, WRPAC changed, PUB_EAA changed, MDL changed, REGISTRARS_REGISTERS changed
@@ -29,9 +29,17 @@ A second run with no change:
 - `checks.jsonl`: one line per run, with the UTC time, whether anything changed, and the recorded values.
 - `archive/<list>/<time>-<file name>`: a list file as received, stored when the status is 200 and the `list` value differs from the previous run's. `<time>` is the UTC time of the run and `<file name>` is the last segment of the list address.
 - `archive/<list>/<time>-<file name>.headers`: the response headers of the request that fetched the file beside it, one `name: value` line per header, in the order received.
-- `chains.json`: one record per certificate of the newest stored file of each production list, keyed by SHA-256. It covers the certificate that signed the file, the certificates the file names in the pointer to the list's own address, and the certificates of the services of its entries. A record states whether the subject is an organisation or a natural person, the validity dates, the lists the certificate signed, the lists that name it in their pointer and the lists whose entries hold it, the issuer certificate at the CA Issuers address of the Authority Information Access extension, whether `openssl verify` accepts the signature under that issuer, each service of the issuer's national trusted list that names the issuer certificate with the sequence number and the issue time of that list and of the EU list of trusted lists, and the answer of the OCSP responder named in the certificate with the responder's This Update time. A recorded answer states that the responder's signature is not verified. Of the certificate subjects, the file records only the subject of an entry's service certificate that belongs to an organisation. `chains.py` needs the `openssl` command and rewrites the whole file on each run.
-- `page/template.html`, `page/basemap.json`: the page's template and its map of country outlines, from Natural Earth.
-- `site/`: the page as built, not committed.
+- `chains.json`: one record per certificate of the newest stored file of each production list, keyed by SHA-256. The certificates are the one that signed the file, the ones the file names in the pointer to the list's own address, and the ones of its entries' services. `chains.py` rewrites the file each run. A record has:
+  - `type`: `organisation` or `natural person`.
+  - `from`, `until`: the validity dates.
+  - `signed`, `may_sign`, `listed`: the lists the certificate signed, the lists that name it in their pointer, and the lists whose entries hold it.
+  - `issuer`: the certificate at the CA Issuers address of the Authority Information Access extension.
+  - `signature`: whether `openssl verify` accepts the signature under that issuer.
+  - `list`: each service of the issuer's national trusted list that names the issuer certificate, with the sequence number and the issue time of that list and of the EU list of trusted lists.
+  - `revocation`: the answer of the OCSP responder the certificate names, with the responder's This Update time.
+  - `subject`: the subject of an entry's certificate that belongs to an organisation.
+- `page/template.html`, `page/basemap.json`: the page's template and its map of country outlines, from Natural Earth. The page shows the production lists: a map with one tab per list, and a table of each list's entries in which an entry opens to its certificates, their chains and its addresses.
+- `site/`: the page as built. Git ignores it.
 - `reports/`: one Markdown file per changed list, written by `check.py` and not committed.
 - The `list-change` issue: one comment per changed list, from the `nightly` workflow.
 
@@ -39,7 +47,7 @@ A comment names each recorded value that changed, then the contents of a new lis
 
 The `nightly` workflow runs at 04:41, 10:41, 16:41 and 22:41 UTC. It commits `state.json`, `checks.jsonl` and any new file under `archive/` every run, with the summary line as the commit message.
 
-The `chains` workflow runs at 05:11 UTC. It runs the unit tests and `chains.py`, then commits `chains.json` with `<date>: chains recorded` as the commit message. It shares the `nightly` concurrency group, so one of the two workflows runs at a time.
+The `chains` workflow runs at 05:11 UTC. It runs the unit tests and `chains.py`, then commits `chains.json` with `<date>: chains recorded` as the commit message. The two workflows have one concurrency group, so one runs at a time.
 
 ## Signing certificate
 
@@ -53,4 +61,4 @@ You should not rely on this code.
 
 - Of the acceptance host only the WRPRC list is checked.
 - A list published at an address the dashboard API does not name is not seen.
-- The signature of a list file is not verified.
+- The signatures of a list file, of a trusted list and of an OCSP answer are not verified.
