@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EUDI Wallet: trusted entities by country</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --plane: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --rule: #e1e0d9; --ctx: #efeee9; --eu: #d3d1c8; --on: #1c5cab;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --rule: #2c2c2a; --ctx: #262625; --eu: #45453f; --on: #6da7ec;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink);
+  font: 18px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 36px; line-height: 1.2; margin: 0 0 4px; }
+.checked { color: var(--ink-2); margin: 0 0 16px; }
+.note { margin: 0 0 16px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--rule);
+  border-left: 3px solid var(--on); border-radius: 6px; }
+.note p { max-width: none; margin: 0; }
+h2 { font-size: 23px; margin: 44px 0 10px; }
+h3 { font-size: 18px; margin: 22px 0 6px; }
+p { margin: 0 0 10px; max-width: 70ch; }
+a { color: inherit; }
+code { font-size: 15px; overflow-wrap: anywhere; }
+.sub { color: var(--ink-2); }
+.intro p { max-width: none; }
+.block { margin-top: 20px; }
+.reference { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 15px;
+  line-height: 1.5; color: var(--ink-2); }
+.reference h2 { font-size: 14px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.reference p { max-width: 90ch; margin: 0 0 6px; }
+.reference ul, .reference ol { margin: 0 0 6px; padding-left: 22px; overflow-wrap: anywhere; }
+.reference li:target { color: var(--ink); }
+.reference h2 + ol { margin-bottom: 18px; }
+.block h3 { margin: 18px 0 6px; }
+.how { margin: 10px 0 0; color: var(--ink-2); font-size: 16px; max-width: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.tabs button { font: inherit; font-size: 16px; padding: 6px 12px; border: 1px solid var(--rule);
+  border-radius: 6px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.tabs button[aria-selected="true"] { border-color: var(--on); color: var(--ink); font-weight: 600; }
+.tabs button:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: stretch;
+  margin-top: 10px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.map { display: block; width: 100%; height: auto; }
+.map use { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.map .ctx { fill: var(--ctx); }
+.map .eu { fill: var(--eu); }
+.map .on { fill: var(--on); }
+.map use[data-cc] { cursor: pointer; }
+.map use.outline { fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none;
+  color: var(--ink-2); font-size: 15px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px;
+  vertical-align: -1px; }
+#panel { font-size: 17px; }
+#panel h2 { margin: 0 0 14px; font-size: 21px; }
+#panel h3 { margin: 0 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--ink-2); }
+#panel .svc { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--rule); }
+#panel .svc b { display: block; font-weight: 600; }
+#panel .svc span { display: block; color: var(--ink-2); }
+#panel .none { color: var(--muted); }
+#panel .def { color: var(--ink-2); margin-bottom: 4px; }
+sup { font-size: 0.7em; line-height: 0; }
+sup a { text-decoration: none; }
+#panel .pick { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 3px 0; cursor: pointer;
+  border-bottom: 1px solid var(--rule); }
+#panel .pick:hover, #panel .pick:focus-visible { color: var(--on); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 16px; width: 100%; }
+th, td { text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+td.nw { white-space: nowrap; }
+.facts th { width: 240px; font-weight: 400; }
+.facts td { overflow-wrap: anywhere; }
+ul.certs { margin: 0; padding: 0; list-style: none; }
+ul.certs li { margin-bottom: 4px; }
+ul.certs summary { cursor: pointer; font-size: 15px; }
+ul.certs details table { width: auto; margin: 6px 0 14px 16px; }
+tr[hidden] { display: none !important; }
+.col-list { display: none; }
+table.all .col-list { display: table-cell; }
+tr.cert { cursor: pointer; }
+tr.cert button { all: unset; cursor: pointer; display: inline-block; width: 1em; color: var(--ink-2); }
+tr.cert button::before { content: "\25B8"; }
+tr.cert.open button::before { content: "\25BE"; }
+tr.cert.open > td { border-bottom-color: transparent; }
+tr.drill { display: none; }
+tr.cert.open + tr.drill { display: table-row; }
+tr.drill > td { padding: 0 0 14px; }
+tr.drill table.facts { width: auto; margin: 6px 0 0; font-size: 15px; }
+tr.drill table.facts td, tr.drill table.facts th { border-bottom: 0; padding: 3px 14px 3px 0; }
+@media (max-width: 800px) {
+  .cols { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+{{DEFS}}
+<main>
+<h1>EUDI Wallet: trusted entities by country</h1>
+<p class="checked">Last checked: {{CHECKED}}</p>
+<aside class="note">
+<p><strong>Note.</strong> This site is independent of the European Commission, and the Commission's lists are the
+authoritative record. The page is built from
+<a href="https://github.com/pipe23-org/eudi-trusted-lists">github.com/pipe23-org/eudi-trusted-lists</a>, where
+corrections and contributions are welcome. It is provided as is, without warranty.</p>
+</aside>
+<section class="block">
+<div class="tabs" role="tablist" aria-label="Lists">{{TABS}}</div>
+<p class="how">Click a country to see its entries. Click it again to clear.</p>
+<div class="cols">
+  <div class="card">
+    {{MAP}}
+    <ul class="legend">
+      <li><i style="background:var(--on)"></i>Member state with an entry</li>
+      <li><i style="background:var(--eu)"></i>EU member state with no entry</li>
+    </ul>
+  </div>
+  <aside class="card"><div id="panel" aria-live="polite"></div></aside>
+</div>
+
+<h3 id="entries"></h3>
+{{ENTRIES}}
+</section>
+
+<div class="reference">
+<h2 id="references">References</h2>
+{{REFERENCES}}
+
+<h2 id="sources">Sources</h2>
+<p>List data: European Commission, the lists of trusted entities at the addresses below, reused under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> as the Commission's
+<a href="https://commission.europa.eu/legal-notice_en">legal notice</a> provides. The tables and the map on this
+page are derived from the lists. The Commission's own pages for the lists are on its
+<a href="https://eidas.ec.europa.eu/efda/wallet">eIDAS Dashboard</a>. Changes to the lists are logged in
+<a href="https://github.com/pipe23-org/eudi-trusted-lists/issues/1">this GitHub issue</a>.</p>
+{{ADDRESSES}}
+<p>Details of the certificates that sign the lists are in
+<a href="https://github.com/pipe23-org/eudi-trusted-lists/blob/main/chains.json">chains.json</a>, updated daily.</p>
+<p>Country outlines and country names: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public
+domain.</p>
+</div>
+</main>
+
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const panel = document.getElementById('panel');
+const outline = document.querySelector('.map .outline');
+const tabs = [...document.querySelectorAll('.tabs button')];
+let pinned = null;
+let selected = tabs[0].dataset.list;
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+
+function show(cc) {
+  panel.replaceChildren();
+  const list = D.lists[selected];
+  if (cc) panel.append(el('h2', D.names[cc] || cc));
+  panel.append(el('h3', list.label));
+  if (list.definition) panel.append(el('p', list.definition, 'def'));
+  if (list.cite) {
+    const mark = el('sup');
+    const link = el('a', '[' + list.cite + ']');
+    link.href = '#cite-' + list.cite;
+    mark.append(link);
+    panel.lastChild.append(mark);
+  }
+  if (!cc) {
+    outline.removeAttribute('href');
+    const codes = Object.keys(list.countries).sort((a, b) => (D.names[a] || a).localeCompare(D.names[b] || b));
+    if (!codes.length) panel.append(el('p', 'No entries.', 'none'));
+    for (const code of codes) {
+      const n = list.countries[code].length;
+      const pick = el('button', (D.names[code] || code) + ' \u00b7 ' + n + (n === 1 ? ' entry' : ' entries'), 'pick');
+      pick.addEventListener('click', () => { pinned = code; show(pinned); filter(); });
+      panel.append(pick);
+    }
+    return;
+  }
+  outline.setAttribute('href', '#c-' + cc);
+  const entries = list.countries[cc];
+  if (!entries) panel.append(el('p', 'No entries.', 'none'));
+  for (const entry of entries || []) {
+    const box = el('div', null, 'svc');
+    const name = el('b');
+    const link = el('a', entry.name);
+    const anchor = entry.list.toLowerCase() + '-' + entry.anchor;
+    link.href = '#' + anchor;
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const row = document.querySelector('tr[data-entry="' + anchor + '"]');
+      if (row) row.scrollIntoView({behavior: 'smooth', block: 'center'});
+    });
+    name.append(link);
+    box.append(name);
+    if (selected === 'ALL') box.append(el('span', entry.label));
+    for (const s of entry.services) {
+      box.append(el('span', s.name + (s.type ? ' (' + s.type + ')' : '')));
+      for (const c of s.certificates)
+        box.append(el('span', 'certificate ' + c.from + ' to ' + c.until + (c.expired ? ', expired' : '')));
+    }
+    panel.append(box);
+  }
+}
+
+// The entries table shows the selected list, or every list, and the selected country when there is one.
+function filter() {
+  const all = selected === 'ALL';
+  for (const node of document.querySelectorAll('main [data-list]:not(button)'))
+    node.hidden = (!all && node.dataset.list !== selected) || (node.dataset.cc && pinned && node.dataset.cc !== pinned);
+  const table = document.getElementById('entries-table');
+  table.classList.toggle('all', all);
+  const shown = [...table.tBodies[0].rows].some(row => !row.hidden);
+  table.hidden = !shown;
+  document.getElementById('entries').textContent = 'Entries: ' + D.lists[selected].label
+    + (pinned ? ', ' + (D.names[pinned] || pinned) : '');
+  document.getElementById('no-entries').textContent = shown ? ''
+    : 'No entries' + (pinned ? ' for ' + (D.names[pinned] || pinned) : '')
+      + (all ? ' on any list.' : ' on the list of ' + D.lists[selected].label + '.');
+}
+
+function select(name) {
+  selected = name;
+  for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.dataset.list === name));
+  const list = D.lists[name];
+  for (const use of document.querySelectorAll('.map use[data-cc]'))
+    use.setAttribute('class', list.countries[use.dataset.cc] ? 'on' : use.dataset.base);
+  show(pinned);
+  filter();
+}
+
+for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.list));
+const map = document.querySelector('.map');
+// A certificate row opens to the row under it.
+document.getElementById('entries-table').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const row = e.target.closest('tr.cert');
+  if (!row) return;
+  const open = row.classList.toggle('open');
+  row.querySelector('button').setAttribute('aria-expanded', String(open));
+});
+
+// A selected country stays shown until it is released. Pointing shows a country only while none is selected.
+map.addEventListener('pointerover', e => {
+  if (pinned || e.pointerType === 'touch') return;
+  const u = e.target.closest('use[data-cc]');
+  show(u ? u.dataset.cc : null);
+});
+map.addEventListener('pointerleave', () => show(pinned));
+map.addEventListener('click', e => {
+  const u = e.target.closest('use[data-cc]');
+  pinned = u && u.dataset.cc !== pinned ? u.dataset.cc : null;
+  show(pinned);
+  filter();
+});
+select(selected);
+</script>
+</body>
+</html>

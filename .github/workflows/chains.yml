@@ -1,0 +1,34 @@
+name: chains
+
+on:
+  schedule:
+    - cron: '11 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: python3 -m unittest discover -s tests
+
+      - name: Record the chains
+        run: python3 chains.py
+
+      - name: Commit the chains
+        shell: bash
+        run: |
+          git add chains.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "$(date -u +%Y-%m-%d): chains recorded"
+          git push origin HEAD:main
