@@ -373,6 +373,26 @@ def entries_table(
     )
 
 
+def citations() -> list[tuple[str, str]]:
+    """The legal texts the definitions cite, once each, in the order of the lists."""
+    return list(dict.fromkeys(LEGAL_TEXTS.values()))
+
+
+def citation_number(name: str) -> int | None:
+    """The number of the legal text one list's definition cites, None when it cites none."""
+    text = LEGAL_TEXTS.get(name)
+    return citations().index(text) + 1 if text else None
+
+
+def references() -> str:
+    """The numbered list of the legal texts the definitions cite."""
+    items = "".join(
+        f'<li id="cite-{number}"><a href="{html.escape(address)}">{html.escape(text)}</a></li>'
+        for number, (text, address) in enumerate(citations(), start=1)
+    )
+    return f"<ol>{items}</ol>"
+
+
 def addresses(lists: list[Listed]) -> str:
     """The address of each list, as a list of links."""
     items = "".join(
@@ -562,7 +582,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
             listed.name: {
                 "label": listed.label,
                 "definition": DEFINITIONS[listed.name],
-                "legal": LEGAL_TEXTS.get(listed.name),
+                "cite": citation_number(listed.name),
                 "countries": countries(listed),
             }
             for listed in lists
@@ -577,6 +597,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
         "{{MAP}}": map_svg(basemap, listed_codes),
         "{{ENTRIES}}": entries_table(lists, names, chains),
         "{{ADDRESSES}}": addresses(lists),
+        "{{REFERENCES}}": references(),
         # "<" is written as an escape so no list text can end or alter the script element.
         "{{DATA}}": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
             "<", "\\u003c"

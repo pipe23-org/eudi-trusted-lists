@@ -37,7 +37,9 @@ code { font-size: 15px; overflow-wrap: anywhere; }
   line-height: 1.5; color: var(--ink-2); }
 .reference h2 { font-size: 14px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
 .reference p { max-width: 90ch; margin: 0 0 6px; }
-.reference ul { margin: 0 0 6px; padding-left: 18px; overflow-wrap: anywhere; }
+.reference ul, .reference ol { margin: 0 0 6px; padding-left: 22px; overflow-wrap: anywhere; }
+.reference li:target { color: var(--ink); }
+.reference h2 + ol { margin-bottom: 18px; }
 .block h3 { margin: 18px 0 6px; }
 .how { margin: 10px 0 0; color: var(--ink-2); font-size: 16px; max-width: none; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -68,7 +70,8 @@ code { font-size: 15px; overflow-wrap: anywhere; }
 #panel .svc span { display: block; color: var(--ink-2); }
 #panel .none { color: var(--muted); }
 #panel .def { color: var(--ink-2); margin-bottom: 4px; }
-#panel .legal { font-size: 14px; color: var(--muted); }
+sup { font-size: 0.7em; line-height: 0; }
+sup a { text-decoration: none; }
 #panel .pick { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 3px 0; cursor: pointer;
   border-bottom: 1px solid var(--rule); }
 #panel .pick:hover, #panel .pick:focus-visible { color: var(--on); }
@@ -129,6 +132,9 @@ corrections and contributions are welcome. It is provided as is, without warrant
 </section>
 
 <div class="reference">
+<h2 id="references">References</h2>
+{{REFERENCES}}
+
 <h2 id="sources">Sources</h2>
 <p>List data: European Commission, the lists of trusted entities at the addresses below, reused under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> as the Commission's
 <a href="https://commission.europa.eu/legal-notice_en">legal notice</a> provides. The tables and the map on this
@@ -165,12 +171,12 @@ function show(cc) {
   if (cc) panel.append(el('h2', D.names[cc] || cc));
   panel.append(el('h3', list.label));
   panel.append(el('p', list.definition, 'def'));
-  if (list.legal) {
-    const legal = el('p', null, 'legal');
-    const link = el('a', list.legal[0]);
-    link.href = list.legal[1];
-    legal.append(link);
-    panel.append(legal);
+  if (list.cite) {
+    const mark = el('sup');
+    const link = el('a', '[' + list.cite + ']');
+    link.href = '#cite-' + list.cite;
+    mark.append(link);
+    panel.lastChild.append(mark);
   }
   if (!cc) {
     outline.removeAttribute('href');
