@@ -35,6 +35,26 @@ DEFINITIONS = {
     "MDL": "Issuers of mobile driving licences.",
     "REGISTRARS_REGISTERS": "National registers of relying parties and their registrars.",
 }
+EUR_LEX = "https://eur-lex.europa.eu/eli/reg_impl"
+WALLET_ACT = (
+    "Implementing Regulation (EU) 2024/2979, Article 2",
+    f"{EUR_LEX}/2024/2979/oj#art_2",
+)
+RELYING_ACT = (
+    "Implementing Regulation (EU) 2025/848, Article 2",
+    f"{EUR_LEX}/2025/848/oj#art_2",
+)
+LEGAL_TEXTS = {
+    "WALLET": WALLET_ACT,
+    "PID": WALLET_ACT,
+    "WRPAC": RELYING_ACT,
+    "WRPRC": RELYING_ACT,
+    "PUB_EAA": (
+        "Implementing Regulation (EU) 2025/1569, Article 6",
+        f"{EUR_LEX}/2025/1569/oj#art_6",
+    ),
+    "REGISTRARS_REGISTERS": RELYING_ACT,
+}
 MAP_CODES = {"EL": "GR", "UK": "GB"}
 HEADINGS = (
     "Country",
@@ -542,6 +562,7 @@ def build(root: Path, out: Path, now: datetime) -> None:
             listed.name: {
                 "label": listed.label,
                 "definition": DEFINITIONS[listed.name],
+                "legal": LEGAL_TEXTS.get(listed.name),
                 "countries": countries(listed),
             }
             for listed in lists

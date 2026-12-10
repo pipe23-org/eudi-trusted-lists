@@ -67,7 +67,8 @@ code { font-size: 15px; overflow-wrap: anywhere; }
 #panel .svc b { display: block; font-weight: 600; }
 #panel .svc span { display: block; color: var(--ink-2); }
 #panel .none { color: var(--muted); }
-#panel .def { color: var(--ink-2); }
+#panel .def { color: var(--ink-2); margin-bottom: 4px; }
+#panel .legal { font-size: 14px; color: var(--muted); }
 #panel .pick { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 3px 0; cursor: pointer;
   border-bottom: 1px solid var(--rule); }
 #panel .pick:hover, #panel .pick:focus-visible { color: var(--on); }
@@ -164,6 +165,13 @@ function show(cc) {
   if (cc) panel.append(el('h2', D.names[cc] || cc));
   panel.append(el('h3', list.label));
   panel.append(el('p', list.definition, 'def'));
+  if (list.legal) {
+    const legal = el('p', null, 'legal');
+    const link = el('a', list.legal[0]);
+    link.href = list.legal[1];
+    legal.append(link);
+    panel.append(legal);
+  }
   if (!cc) {
     outline.removeAttribute('href');
     const codes = Object.keys(list.countries).sort((a, b) => (D.names[a] || a).localeCompare(D.names[b] || b));
