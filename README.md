@@ -32,7 +32,6 @@ A second run with no change:
 - `chains.json`: the chain of each certificate that signed a stored list file and of each certificate those files name in the pointer to the list's own address, keyed by SHA-256. For each one it records the issuer certificate at the CA Issuers address of the Authority Information Access extension, whether `openssl verify` accepts the signature under that issuer, and each service of the issuer's national trusted list that names the issuer certificate, with the sequence number and the issue time of that list and of the EU list of trusted lists. `chains.py` needs the `openssl` command and rewrites the whole file on each run.
 - `page/template.html`, `page/basemap.json`: the page's template and its map of country outlines, from Natural Earth.
 - `site/`: the page as built, not committed.
-- `CHANGES.md`: one entry per run in which a production list changed, newest first, in the words of the issue comment. `check.py` writes it and the `nightly` workflow commits it.
 - `reports/`: one Markdown file per changed list, written by `check.py` and not committed.
 - The `list-change` issue: one comment per changed list, from the `nightly` workflow.
 

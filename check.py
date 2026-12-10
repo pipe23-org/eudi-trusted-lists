@@ -2,7 +2,7 @@
 
 Records the publication state of the EUDI Wallet lists of trusted entities in
 state.json and checks.jsonl, stores each new list file under archive/, and
-writes reports/ and an entry in CHANGES.md when a list changed.
+writes reports/ when a list changed.
 """
 
 import base64
@@ -40,9 +40,6 @@ LISTS = {
         "WALLET_WRPRC_PROVIDERS_LIST_URL",
     ),
 }
-CHANGES_HEAD = (
-    "# Changes\n\nChanges the check recorded in the production lists, newest first.\n"
-)
 ATTEMPTS = 3
 PAUSE_SECONDS = 10
 BODY_LIMIT = 40
@@ -464,22 +461,6 @@ def compare(
     return Outcome(observed, reports, summary)
 
 
-def changes_text(existing: str, time: str, reports: dict[str, str]) -> str:
-    """The change log with the reports of the production lists as its newest entry."""
-    entries = []
-    for name, report in reports.items():
-        if LISTS[name][0] != API:
-            continue
-        title, _, lines = report.partition("\n\n")
-        entries.append(f"**{title}**\n\n{lines.rstrip()}\n")
-    if not entries:
-        return existing
-    first = existing.find("\n## ")
-    head = existing if first < 0 else existing[:first]
-    older = "" if first < 0 else existing[first:]
-    return f"{head.rstrip()}\n\n## {time}\n\n" + "\n".join(entries) + older
-
-
 def main() -> int:
     root = Path(__file__).parent
     state_path = root / "state.json"
@@ -509,15 +490,6 @@ def main() -> int:
     }
     with (root / "checks.jsonl").open("a") as log:
         log.write(json.dumps(line, sort_keys=True) + "\n")
-
-    changes = root / "CHANGES.md"
-    changes.write_text(
-        changes_text(
-            changes.read_text() if changes.exists() else CHANGES_HEAD,
-            now.strftime("%Y-%m-%d %H:%M UTC"),
-            outcome.reports,
-        )
-    )
 
     reports = root / "reports"
     reports.mkdir(exist_ok=True)

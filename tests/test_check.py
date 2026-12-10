@@ -702,53 +702,5 @@ class SigningCertificateTest(unittest.TestCase):
         )
 
 
-class ChangesTest(unittest.TestCase):
-    def test_the_first_entry_follows_the_head(self) -> None:
-        text = check.changes_text(
-            check.CHANGES_HEAD,
-            "2026-12-10 01:07 UTC",
-            {"PID": "PID: changed\n\n- list: was `403`, now `200 1 aa`\n"},
-        )
-        self.assertEqual(
-            text,
-            check.CHANGES_HEAD
-            + "\n## 2026-12-10 01:07 UTC\n\n"
-            + "**PID: changed**\n\n- list: was `403`, now `200 1 aa`\n",
-        )
-
-    def test_a_new_entry_is_above_the_older_ones(self) -> None:
-        older = check.changes_text(
-            check.CHANGES_HEAD, "2026-12-10 01:07 UTC", {"PID": "PID: changed\n\n- a\n"}
-        )
-        text = check.changes_text(
-            older, "2026-12-11 04:41 UTC", {"WALLET": "WALLET: changed\n\n- b\n"}
-        )
-        self.assertLess(text.index("2026-12-11 04:41"), text.index("2026-12-10 01:07"))
-        self.assertTrue(text.startswith(check.CHANGES_HEAD))
-        self.assertEqual(text.count("\n## "), 2)
-
-    def test_two_lists_of_one_run_share_an_entry(self) -> None:
-        text = check.changes_text(
-            check.CHANGES_HEAD,
-            "2026-12-10 01:07 UTC",
-            {"PID": "PID: changed\n\n- a\n", "WALLET": "WALLET: changed\n\n- b\n"},
-        )
-        self.assertIn("**PID: changed**\n\n- a\n\n**WALLET: changed**\n\n- b\n", text)
-
-    def test_an_acceptance_list_adds_no_entry(self) -> None:
-        text = check.changes_text(
-            check.CHANGES_HEAD,
-            "2026-12-10 03:26 UTC",
-            {"ACCEPTANCE_WRPRC": "ACCEPTANCE_WRPRC: first seen\n\n- a\n"},
-        )
-        self.assertEqual(text, check.CHANGES_HEAD)
-
-    def test_no_report_leaves_the_text_as_it_is(self) -> None:
-        self.assertEqual(
-            check.changes_text(check.CHANGES_HEAD, "2026-12-10 03:26 UTC", {}),
-            check.CHANGES_HEAD,
-        )
-
-
 if __name__ == "__main__":
     unittest.main()
