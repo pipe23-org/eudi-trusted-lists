@@ -437,7 +437,7 @@ class AcceptancePageTest(unittest.TestCase):
     def test_the_note_begins_with_the_sentence_about_the_test_lists(self) -> None:
         self.assertIn(
             "<strong>Note.</strong> This page shows the Commission's test lists."
-            " This site is independent of the European Commission,",
+            " The entries are test data and say nothing about any member state.",
             rendered("acceptance"),
         )
 
@@ -561,6 +561,31 @@ class UsageTest(unittest.TestCase):
         self.assertEqual(
             printed.getvalue(), "Usage: python3 page.py production|acceptance [OUT]\n"
         )
+
+
+class TestPageWordingTest(unittest.TestCase):
+    def test_the_test_page_calls_its_lists_test_lists(self) -> None:
+        text = rendered("acceptance")
+        self.assertIn("the Commission's test lists are the", text)
+        self.assertIn("the test lists of trusted entities at the addresses below", text)
+        self.assertIn("Changes to the test lists are logged in", text)
+        self.assertIn(
+            "Details of the certificates that sign the test lists are in", text
+        )
+        self.assertIn("Member state with a test entry</li>", text)
+
+    def test_the_test_page_says_its_entries_are_test_data(self) -> None:
+        text = rendered("acceptance")
+        self.assertIn(
+            "The entries are test data and say nothing about any member state.", text
+        )
+        self.assertIn(
+            '<a href="https://pipe23.org/eudi-trusted-lists/">the main page</a>', text
+        )
+
+    def test_the_production_page_has_none_of_it(self) -> None:
+        text = rendered("production")
+        self.assertNotIn("test", text.split("<script")[0].split("</style>")[1])
 
 
 if __name__ == "__main__":
