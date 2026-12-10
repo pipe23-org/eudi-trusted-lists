@@ -80,10 +80,17 @@ ul.certs { margin: 0; padding: 0; list-style: none; }
 ul.certs li { margin-bottom: 4px; }
 ul.certs summary { cursor: pointer; font-size: 15px; }
 ul.certs details table { width: auto; margin: 6px 0 14px 16px; }
-td.drill { padding: 2px 0 12px; }
-td.drill > details { font-size: 15px; }
-td.drill > details > summary { cursor: pointer; color: var(--ink-2); }
-td.drill table.facts { width: auto; margin: 6px 0 0; }
+tr[hidden] { display: none !important; }
+tr.cert { cursor: pointer; }
+tr.cert button { all: unset; cursor: pointer; display: inline-block; width: 1em; color: var(--ink-2); }
+tr.cert button::before { content: "\25B8"; }
+tr.cert.open button::before { content: "\25BE"; }
+tr.cert.open > td { border-bottom-color: transparent; }
+tr.drill { display: none; }
+tr.cert.open + tr.drill { display: table-row; }
+tr.drill > td { padding: 0 0 14px; }
+tr.drill table.facts { width: auto; margin: 6px 0 0; font-size: 15px; }
+tr.drill table.facts td, tr.drill table.facts th { border-bottom: 0; padding: 3px 14px 3px 0; }
 @media (max-width: 800px) {
   .cols { grid-template-columns: 1fr; }
 }
@@ -208,6 +215,15 @@ function select(name) {
 
 for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.list));
 const map = document.querySelector('.map');
+// A certificate row opens to the row under it.
+document.getElementById('entries-table').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const row = e.target.closest('tr.cert');
+  if (!row) return;
+  const open = row.classList.toggle('open');
+  row.querySelector('button').setAttribute('aria-expanded', String(open));
+});
+
 // A selected country stays shown until it is released. Pointing shows a country only while none is selected.
 map.addEventListener('pointerover', e => {
   if (pinned || e.pointerType === 'touch') return;

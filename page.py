@@ -291,10 +291,12 @@ def tabs(lists: list[Listed]) -> str:
     )
 
 
-def entry_cells(entry: dict[str, object], names: dict[str, str]) -> list[list[str]]:
-    """The cells of one row per certificate of each service of one entry."""
+def entry_rows(
+    entry: dict[str, object], names: dict[str, str]
+) -> list[tuple[list[str], dict[str, object]]]:
+    """The cells and the certificate of one row per certificate of each service of one entry."""
     country = str(entry["country"])
-    rows: list[list[str]] = []
+    rows: list[tuple[list[str], dict[str, object]]] = []
     for service in check.array(entry["services"]):
         details = check.mapping(service)
         for period in check.array(details["certificates"]) or [{}]:
@@ -306,49 +308,48 @@ def entry_cells(entry: dict[str, object], names: dict[str, str]) -> list[list[st
                 if certificate["expired"]
                 else "valid"
             )
-            rows.append(
-                [
-                    names.get(map_code(country), country),
-                    str(entry["name"]),
-                    str(details["name"]),
-                    str(details["type"]),
-                    str(details["status"]),
-                    str(certificate.get("from", "")),
-                    str(certificate.get("until", "")),
-                    state,
-                ]
-            )
-    return sorted(rows)
+            cells = [
+                names.get(map_code(country), country),
+                str(entry["name"]),
+                str(details["name"]),
+                str(details["type"]),
+                str(details["status"]),
+                str(certificate.get("from", "")),
+                str(certificate.get("until", "")),
+                state,
+            ]
+            rows.append((cells, certificate))
+    return sorted(rows, key=lambda row: row[0])
 
 
 def entries_table(
     lists: list[Listed], names: dict[str, str], chains: dict[str, object]
 ) -> str:
-    """One row per certificate of each service of each entry, each entry with its details."""
+    """One row per certificate of each service of each entry, each followed by the row it opens to."""
     blocks: list[tuple[list[str], str]] = []
     for listed in lists:
         for entry in listed.entries:
-            cells = entry_cells(entry, names)
-            if not cells:
+            rows = entry_rows(entry, names)
+            if not rows:
                 continue
             anchor = f"{listed.name.lower()}-{entry['anchor']}"
             attributes = (
                 f'data-entry="{anchor}" data-list="{listed.name}" '
                 f'data-cc="{map_code(str(entry["country"]))}"'
             )
-            rows = "".join(
-                f'<tr id="{anchor}-{index + 1}" {attributes}>'
-                + "".join(f"<td>{html.escape(cell)}</td>" for cell in row)
-                + "</tr>"
-                for index, row in enumerate(cells)
+            block = "".join(
+                f'<tr class="cert" id="{anchor}-{index + 1}" {attributes}>'
+                '<td><button aria-expanded="false" aria-label="Details"></button></td>'
+                + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells)
+                + f'</tr><tr class="drill" {attributes}><td></td>'
+                f'<td colspan="{len(HEADINGS)}">'
+                f"{certificate_drill(certificate, entry, chains, names)}</td></tr>"
+                for index, (cells, certificate) in enumerate(rows)
             )
-            details = (
-                f'<tr {attributes}><td class="drill" colspan="{len(HEADINGS)}">'
-                f"{entry_details(entry, chains, names)}</td></tr>"
-            )
-            blocks.append((cells[0], rows + details))
+            blocks.append((rows[0][0], block))
     return (
         '<p id="no-entries" class="sub"></p><div class="scroll"><table id="entries-table"><thead><tr>'
+        "<th></th>"
         + "".join(f"<th>{heading}</th>" for heading in HEADINGS)
         + "</tr></thead><tbody>"
         + "".join(block for _, block in sorted(blocks))
@@ -483,41 +484,23 @@ def address_rows(entry: dict[str, object]) -> list[tuple[str, str]]:
     ]
 
 
-def certificate_item(
-    certificate: dict[str, object], chains: dict[str, object], names: dict[str, str]
+def certificate_drill(
+    certificate: dict[str, object],
+    entry: dict[str, object],
+    chains: dict[str, object],
+    names: dict[str, str],
 ) -> str:
-    """One item for one certificate of an entry, with its period and its chain facts."""
+    """What one row opens to: the certificate's SHA-256 and chain facts, and the entry's addresses."""
     sha256 = str(certificate.get("sha256", ""))
     record = check.mapping(check.mapping(chains.get("certificates")).get(sha256))
-    summary = (
-        f'<code title="{sha256}">{sha256[:16]}…</code> '
-        f"{certificate.get('from', '')} to {certificate.get('until', '')}"
-    )
-    return (
-        f"<li><details><summary>{summary}</summary>"
-        f'<p class="sub">SHA-256 <code>{sha256}</code></p>'
-        f"{chain_facts(record, names)}</details></li>"
-    )
-
-
-def entry_details(
-    entry: dict[str, object], chains: dict[str, object], names: dict[str, str]
-) -> str:
-    """The details element of one entry, with its certificates and its addresses."""
-    items = "".join(
-        certificate_item(check.mapping(certificate), chains, names)
-        for service in check.array(entry["services"])
-        for certificate in check.array(check.mapping(service)["certificates"])
-    )
     rows = "".join(
         f"<tr><th>{key}</th><td>{value}</td></tr>" for key, value in address_rows(entry)
     )
     return (
-        "<details><summary>Certificates and addresses</summary>"
-        + (f'<ul class="certs">{items}</ul>' if items else "")
-        + (f'<table class="facts">{rows}</table>' if rows else "")
-        + "</details>"
-    )
+        f'<p class="sub">SHA-256 <code>{sha256}</code></p>{chain_facts(record, names)}'
+        if sha256
+        else "<p>The service has no certificate.</p>"
+    ) + (f'<table class="facts">{rows}</table>' if rows else "")
 
 
 def recorded_sentence(chains: dict[str, object]) -> str:

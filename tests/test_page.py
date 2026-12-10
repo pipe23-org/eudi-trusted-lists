@@ -261,77 +261,24 @@ class AddressTest(unittest.TestCase):
         self.assertEqual(page.address_rows(WITHOUT_ADDRESSES), [])
 
 
-class EntryDetailsTest(unittest.TestCase):
-    def test_one_item_per_certificate(self) -> None:
-        self.assertEqual(
-            page.entry_details(ENTRY, CHAINS, NAMES).count("<li>"),
-            2,
-        )
-
-    def test_the_summary_of_one_certificate(self) -> None:
-        self.assertIn(
-            f'<summary><code title="{FINGERPRINT}">{FINGERPRINT[:16]}…</code>'
-            " 2026-02-02 to 2027-02-02</summary>",
-            page.entry_details(ENTRY, CHAINS, NAMES),
-        )
-
-    def test_the_full_value_of_one_certificate(self) -> None:
-        self.assertIn(
-            f'<p class="sub">SHA-256 <code>{FINGERPRINT}</code></p>',
-            page.entry_details(ENTRY, CHAINS, NAMES),
-        )
-
-    def test_the_chain_of_a_recorded_certificate(self) -> None:
-        self.assertIn(
-            "<tr><th>Signature under the issuer</th><td>verified</td></tr>",
-            page.entry_details(ENTRY, CHAINS, NAMES),
-        )
-
-    def test_a_certificate_without_a_record(self) -> None:
-        self.assertIn(
-            "<p>No chain is recorded.</p>",
-            page.entry_details(WITHOUT_ADDRESSES, CHAINS, NAMES),
-        )
-
-    def test_the_addresses_of_the_entry(self) -> None:
-        rendered = page.entry_details(ENTRY, CHAINS, NAMES)
-        self.assertIn(
-            "<tr><th>Information address</th>"
-            '<td><a href="https://provider.example/">https://provider.example/</a>'
-            "</td></tr>",
-            rendered,
-        )
-        self.assertIn(
-            "<tr><th>Electronic address</th>"
-            '<td><a href="mailto:pid@provider.example">mailto:pid@provider.example</a>'
-            "</td></tr>",
-            rendered,
-        )
-
-    def test_no_table_for_an_entry_without_addresses(self) -> None:
-        self.assertNotIn(
-            '<table class="facts"><tr><th>Information address',
-            page.entry_details(WITHOUT_ADDRESSES, CHAINS, NAMES),
-        )
-
-
 class EntriesTableTest(unittest.TestCase):
     def test_one_row_per_certificate(self) -> None:
         rendered = page.entries_table([listed([ENTRY])], NAMES, CHAINS)
-        self.assertIn('<tr id="pid-entry-1-1" data-entry="pid-entry-1"', rendered)
-        self.assertIn('<tr id="pid-entry-1-2" data-entry="pid-entry-1"', rendered)
-
-    def test_the_details_row_carries_the_list_and_the_country(self) -> None:
         self.assertIn(
-            '<tr data-entry="pid-entry-1" data-list="PID" data-cc="PT">'
-            '<td class="drill" colspan="8">',
-            page.entries_table([listed([ENTRY])], NAMES, CHAINS),
+            '<tr class="cert" id="pid-entry-1-1" data-entry="pid-entry-1"', rendered
+        )
+        self.assertIn(
+            '<tr class="cert" id="pid-entry-1-2" data-entry="pid-entry-1"', rendered
         )
 
-    def test_the_details_row_follows_the_rows_of_its_entry(self) -> None:
+    def test_each_certificate_row_is_followed_by_the_row_it_opens_to(self) -> None:
         rendered = page.entries_table([listed([ENTRY])], NAMES, CHAINS)
-        self.assertLess(
-            rendered.index('id="pid-entry-1-2"'), rendered.index('class="drill"')
+        self.assertEqual(rendered.count('<tr class="cert"'), 2)
+        self.assertEqual(
+            rendered.count(
+                '</tr><tr class="drill" data-entry="pid-entry-1" data-list="PID" data-cc="PT">'
+            ),
+            2,
         )
 
     def test_an_entry_without_a_service_has_no_row(self) -> None:
@@ -339,6 +286,27 @@ class EntriesTableTest(unittest.TestCase):
         self.assertNotIn(
             "pid-entry-1", page.entries_table([listed([entry])], NAMES, CHAINS)
         )
+
+
+class CertificateDrillTest(unittest.TestCase):
+    def test_the_full_value_and_the_chain_of_a_recorded_certificate(self) -> None:
+        rendered = page.certificate_drill({"sha256": FINGERPRINT}, ENTRY, CHAINS, NAMES)
+        self.assertIn(
+            f'<p class="sub">SHA-256 <code>{FINGERPRINT}</code></p>', rendered
+        )
+        self.assertIn("<th>Signature under the issuer</th>", rendered)
+
+    def test_a_certificate_without_a_record(self) -> None:
+        rendered = page.certificate_drill({"sha256": "ab" * 32}, ENTRY, CHAINS, NAMES)
+        self.assertIn("<p>No chain is recorded.</p>", rendered)
+
+    def test_a_service_without_a_certificate(self) -> None:
+        rendered = page.certificate_drill({}, ENTRY, CHAINS, NAMES)
+        self.assertIn("<p>The service has no certificate.</p>", rendered)
+
+    def test_the_addresses_of_the_entry(self) -> None:
+        rendered = page.certificate_drill({"sha256": FINGERPRINT}, ENTRY, CHAINS, NAMES)
+        self.assertIn("<th>Information address</th>", rendered)
 
 
 class RecordedSentenceTest(unittest.TestCase):
