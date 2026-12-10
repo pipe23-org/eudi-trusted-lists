@@ -1,0 +1,15 @@
+Content-Type: application/json
+Content-Length: 43349
+Connection: close
+Accept-Ranges: bytes
+Date: Thu, 10 Dec 2026 03:26:36 GMT
+Server: AmazonS3
+Last-Modified: Wed, 09 Dec 2026 08:53:58 GMT
+ETag: "56861b88c46457c145cf1cb578bb3174"
+x-amz-version-id: o.8lWNVsO4mTYpPPLdipxtTs1uxBtFIB
+x-amz-server-side-encryption: AES256
+X-Cache: Miss from cloudfront
+Via: 1.1 4a131d14342c4d4b1feadf6574ec0876.cloudfront.net (CloudFront)
+X-Amz-Cf-Pop: DFW56-P2
+X-Amz-Cf-Id: euMLjnXtRa7NCsFUIjE1BNWk4kfbo5VYwhQAfZbzzAQ7csld4DblzQ==
+Cache-Control: public, max-age=300

@@ -1,4 +1,9 @@
 {
+  "ACCEPTANCE_WRPRC": {
+    "address": "200 https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wrprc-providers.json",
+    "list": "200 43349 cccfc59a58a86c712c6c4ccb0ef0f9a3b75dac59270df95a2149fcb47512338c",
+    "published": "200 true"
+  },
   "MDL": {
     "address": "200 https://trust.tech.ec.europa.eu/lists/eudiw/mdl-providers.json",
     "list": "403",
@@ -27,6 +32,11 @@
   "WRPAC": {
     "address": "200 https://trust.tech.ec.europa.eu/lists/eudiw/wrpac-providers.json",
     "list": "200 39643 a0ed3761d5ae5cfdb1c5f5725ea98a4780223e55e1a33073a439af47aebff93f",
+    "published": "200 false"
+  },
+  "WRPRC": {
+    "address": "200 https://trust.tech.ec.europa.eu/lists/eudiw/wrprc-providers.json",
+    "list": "200 39781 45da68306d36f5d8e163748c1b1b60dcbbd55caf45f7d0044e841c6c3a09455b",
     "published": "200 false"
   }
 }

@@ -1,0 +1,15 @@
+Content-Type: application/jose
+Content-Length: 39781
+Connection: close
+Accept-Ranges: bytes
+Date: Thu, 10 Dec 2026 03:26:32 GMT
+Server: AmazonS3
+Last-Modified: Wed, 09 Dec 2026 15:41:57 GMT
+ETag: "a70ef5d0e3cdadf74c34587278aec2e2"
+x-amz-version-id: Vudo353Ukj7yFGEtqcrQi6dtvx.vXJvR
+x-amz-server-side-encryption: AES256
+X-Cache: Miss from cloudfront
+Via: 1.1 d3fd36d1c263f24b2afe551d76b05d88.cloudfront.net (CloudFront)
+X-Amz-Cf-Pop: DFW59-P5
+X-Amz-Cf-Id: zvKGUPTo_ARNgvmU1qczuSUbAbGrcZ5zPr3Mo5m1z9oXcS9hJ6D_jw==
+Cache-Control: public, max-age=300
