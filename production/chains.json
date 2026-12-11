@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "recorded": "2026-12-11T14:05:50Z",
+  "recorded": "2026-12-11T21:54:46Z",
   "sources": {
     "lists": {
       "WALLET": {
@@ -206,7 +206,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 11 14:06:05 2026 GMT",
+        "this_update": "Dec 11 21:55:01 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -273,7 +273,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 11 14:06:06 2026 GMT",
+        "this_update": "Dec 11 21:55:02 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -341,7 +341,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 11 14:06:07 2026 GMT",
+        "this_update": "Dec 11 21:55:03 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -404,7 +404,7 @@
       },
       "revocation": {
         "answer": "revoked",
-        "this_update": "Dec 11 14:06:08 2026 GMT",
+        "this_update": "Dec 11 21:55:04 2026 GMT",
         "revoked_at": "Apr 27 16:12:25 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
@@ -456,7 +456,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 11 14:06:15 2026 GMT",
+        "this_update": "Dec 11 21:55:12 2026 GMT",
         "address": "http://ocsp.eid.belgium.be/2",
         "responder_signature": "not verified"
       }
@@ -524,7 +524,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 11 14:06:16 2026 GMT",
+        "this_update": "Dec 11 21:55:13 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -601,7 +601,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 11 14:06:17 2026 GMT",
+        "this_update": "Dec 11 21:55:14 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
