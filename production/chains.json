@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "recorded": "2026-12-17T05:00:31Z",
+  "recorded": "2026-12-17T11:38:02Z",
   "sources": {
     "lists": {
       "WALLET": {
@@ -130,9 +130,9 @@
       },
       "BE": {
         "address": "https://tsl.belgium.be/tsl-be.xml",
-        "sequence": "84",
-        "issued": "2026-10-20T15:00:00Z",
-        "sha256": "671927a2e4482d6a52a47bce0d21d0e002cfa0e9febead323fb60dba57735ff9"
+        "sequence": "85",
+        "issued": "2026-12-15T23:00:00Z",
+        "sha256": "91933fc7b1740d7467f3901c849ee9232b94917c98fb5895f299df524fac53d8"
       },
       "PT": {
         "address": "https://www.gns.gov.pt/media/TSLPT.xml",
@@ -206,7 +206,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 17 05:00:48 2026 GMT",
+        "this_update": "Dec 17 11:38:05 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -273,7 +273,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 17 05:00:49 2026 GMT",
+        "this_update": "Dec 17 11:38:06 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -341,7 +341,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 17 05:00:51 2026 GMT",
+        "this_update": "Dec 17 11:38:07 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -404,7 +404,7 @@
       },
       "revocation": {
         "answer": "revoked",
-        "this_update": "Dec 17 05:00:52 2026 GMT",
+        "this_update": "Dec 17 11:38:07 2026 GMT",
         "revoked_at": "Apr 27 16:12:25 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
@@ -437,8 +437,8 @@
       "signature": "verified",
       "list": {
         "territory": "BE",
-        "sequence": "84",
-        "issued": "2026-10-20T15:00:00Z",
+        "sequence": "85",
+        "issued": "2026-12-15T23:00:00Z",
         "european": {
           "sequence": "399",
           "issued": "2026-12-01T15:50:51Z"
@@ -446,7 +446,7 @@
         "services": [
           {
             "matched": "authority key identifier",
-            "provider": "Certipost n.v./s.a.",
+            "provider": "Certipost",
             "service": "CN=Belgium Root CA4, C=BE",
             "type": "CA/QC",
             "status": "granted",
@@ -456,7 +456,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 17 05:01:02 2026 GMT",
+        "this_update": "Dec 17 11:38:10 2026 GMT",
         "address": "http://ocsp.eid.belgium.be/2",
         "responder_signature": "not verified"
       }
@@ -524,7 +524,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 17 05:01:03 2026 GMT",
+        "this_update": "Dec 17 11:38:11 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -601,7 +601,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 17 05:01:05 2026 GMT",
+        "this_update": "Dec 17 11:38:12 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
