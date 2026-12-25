@@ -1,46 +1,46 @@
 {
   "format": 1,
-  "recorded": "2026-12-24T12:23:08Z",
+  "recorded": "2026-12-25T05:01:00Z",
   "sources": {
     "lists": {
       "WALLET": {
-        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wallet-providers.json",
+        "address": "502",
         "file": "acceptance/archive/WALLET/2026-12-10T073926Z-wallet-providers.json",
         "sequence": "8",
         "sha256": "a4e1cc010862fb38efb1d2f67688b3ab3bc51eeabc5a4c32997cebcbed8af14b"
       },
       "PID": {
-        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/pid-providers.json",
+        "address": "502",
         "file": "acceptance/archive/PID/2026-12-10T073926Z-pid-providers.json",
         "sequence": "9",
         "sha256": "32920a7d151387a377afc997027af491ae35b528b3e3cdc31886334d21321bc6"
       },
       "WRPAC": {
-        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wrpac-providers.json",
+        "address": "502",
         "file": "acceptance/archive/WRPAC/2026-12-10T073926Z-wrpac-providers.json",
         "sequence": "5",
         "sha256": "b3efe0a71fa888be41e82497c6cd2035332749409bc12b31322146ecce936a7c"
       },
       "WRPRC": {
-        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/wrprc-providers.json",
+        "address": "502",
         "file": "acceptance/archive/WRPRC/2026-12-10T032626Z-wrprc-providers.json",
         "sequence": "1",
         "sha256": "cccfc59a58a86c712c6c4ccb0ef0f9a3b75dac59270df95a2149fcb47512338c"
       },
       "PUB_EAA": {
-        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/pub-eaa-providers.json",
+        "address": "502",
         "file": "acceptance/archive/PUB_EAA/2026-12-10T073926Z-pub-eaa-providers.json",
         "sequence": "6",
         "sha256": "0e062bf7f7ea01aa035dffde9c635c9f0d20a78a5942165c1887ed35fc17a3ce"
       },
       "MDL": {
-        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/mdl-providers.json",
+        "address": "502",
         "file": "acceptance/archive/MDL/2026-12-10T073926Z-mdl-providers.json",
         "sequence": "2",
         "sha256": "48ddb03d82b50bd277f1274261ccc295994197e048f14cb7caade4c548617313"
       },
       "REGISTRARS_REGISTERS": {
-        "address": "https://acceptance.trust.tech.ec.europa.eu/lists/eudiw/registrars-and-registers.json",
+        "address": "502",
         "file": "acceptance/archive/REGISTRARS_REGISTERS/2026-12-10T073926Z-registrars-and-registers.json",
         "sequence": "1",
         "sha256": "f03e20057389f259fafa8d5cd17014228c74bee287b0f8476cf1b6c3586414eb"
@@ -215,7 +215,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 10:30:02 2026 GMT",
+        "this_update": "Dec 25 03:20:02 2026 GMT",
         "address": "http://commissign.pki.ec.europa.eu/ocsp",
         "responder_signature": "not verified"
       }
@@ -307,7 +307,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 12:23:12 2026 GMT",
+        "this_update": "Dec 25 05:01:05 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -783,7 +783,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 12:23:32 2026 GMT",
+        "this_update": "Dec 25 05:01:29 2026 GMT",
         "address": "http://teszt.e-szigno.hu/testrootca2017ocsp",
         "responder_signature": "not verified"
       }
@@ -812,7 +812,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 10:30:02 2026 GMT",
+        "this_update": "Dec 25 03:20:02 2026 GMT",
         "address": "http://commissign.pki.ec.europa.eu/ocsp",
         "responder_signature": "not verified"
       }
@@ -937,7 +937,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 12:23:34 2026 GMT",
+        "this_update": "Dec 25 05:01:32 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -1000,7 +1000,7 @@
       },
       "revocation": {
         "answer": "revoked",
-        "this_update": "Dec 24 12:23:36 2026 GMT",
+        "this_update": "Dec 25 05:01:33 2026 GMT",
         "revoked_at": "Apr 27 16:12:25 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
@@ -1076,7 +1076,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 12:23:42 2026 GMT",
+        "this_update": "Dec 25 05:01:39 2026 GMT",
         "address": "http://ocsp.eid.belgium.be/2",
         "responder_signature": "not verified"
       }
@@ -1204,7 +1204,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 12:23:43 2026 GMT",
+        "this_update": "Dec 25 05:01:41 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -1270,7 +1270,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 24 12:23:44 2026 GMT",
+        "this_update": "Dec 25 05:01:42 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
