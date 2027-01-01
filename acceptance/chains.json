@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "recorded": "2026-12-31T13:01:58Z",
+  "recorded": "2027-01-01T05:00:55Z",
   "sources": {
     "lists": {
       "WALLET": {
@@ -215,7 +215,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 06:05:02 2026 GMT",
+        "this_update": "Jan  1 03:20:03 2027 GMT",
         "address": "http://commissign.pki.ec.europa.eu/ocsp",
         "responder_signature": "not verified"
       }
@@ -307,7 +307,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 13:02:04 2026 GMT",
+        "this_update": "Jan  1 05:00:59 2027 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -783,7 +783,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 13:02:34 2026 GMT",
+        "this_update": "Jan  1 05:01:19 2027 GMT",
         "address": "http://teszt.e-szigno.hu/testrootca2017ocsp",
         "responder_signature": "not verified"
       }
@@ -812,7 +812,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 06:05:02 2026 GMT",
+        "this_update": "Jan  1 03:20:03 2027 GMT",
         "address": "http://commissign.pki.ec.europa.eu/ocsp",
         "responder_signature": "not verified"
       }
@@ -937,7 +937,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 13:02:37 2026 GMT",
+        "this_update": "Jan  1 05:01:21 2027 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -1000,7 +1000,7 @@
       },
       "revocation": {
         "answer": "revoked",
-        "this_update": "Dec 31 13:02:39 2026 GMT",
+        "this_update": "Jan  1 05:01:22 2027 GMT",
         "revoked_at": "Apr 27 16:12:25 2026 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
@@ -1076,7 +1076,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 13:02:45 2026 GMT",
+        "this_update": "Jan  1 05:01:27 2027 GMT",
         "address": "http://ocsp.eid.belgium.be/2",
         "responder_signature": "not verified"
       }
@@ -1204,7 +1204,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 13:02:47 2026 GMT",
+        "this_update": "Jan  1 05:01:28 2027 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
@@ -1270,7 +1270,7 @@
       },
       "revocation": {
         "answer": "good",
-        "this_update": "Dec 31 13:02:48 2026 GMT",
+        "this_update": "Jan  1 05:01:30 2027 GMT",
         "address": "https://qca-g1.digitalsign.pt/ocsp",
         "responder_signature": "not verified"
       }
